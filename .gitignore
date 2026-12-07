@@ -22,3 +22,5 @@ Source/playwright-report/
 
 # Client Prisma généré (pnpm --filter @vente-web/api exec prisma generate)
 Source/apps/api/src/generated/
+# Atelier du concepteur : construit sur chaque PC (Source/tools/atelier/construire-atelier.ps1)
+Source/tools/atelier/*.exe

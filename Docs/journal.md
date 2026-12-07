@@ -2,6 +2,14 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 07/12/2026 — T-103 : atelier du concepteur — agent : Claude Code (Opus 5.5)
+
+**Fait** : double-clic sur `Ouvrir l'atelier.vbs` (racine) → fenêtre Windows « Vente Web — Atelier » (C#, compilée par le `csc` de Windows, sans dépendance ; `Source/tools/atelier/`, l’exe et le raccourci du Bureau sont construits sur chaque PC par `construire-atelier.ps1`). On y démarre et arrête l’application (`scripts/demarrer.mjs`, ports 3000 et 5173 libérés si un ancien lancement les tient), on voit les comptes de la base avec leur rôle et leur état, on copie l’identifiant et le mot de passe de démonstration (lu dans `prisma/seed/data.ts`, caché par défaut), on remet les 8 comptes de démonstration et annule les appairages (`pnpm --filter @vente-web/api db:demo-accounts`, nouveau script `prisma/demo-accounts.ts`) — c’est la cause des refus de connexion : compte bloqué après trop d’essais, mot de passe changé, appareil non appairé —, on repart de zéro (base recréée, migrations, seed), on ouvre l’outil de distribution et on envoie sur GitHub (pull puis push, jamais forcé). Vérifié : compilation sans avertissement, lecture des comptes sur la base de dev (8 actifs, 0 appairage), correspondance des 8 mots de passe.
+
+**Reste** : premier double-clic par l’utilisateur (l’agent n’a pas pu lancer la construction PowerShell lui-même : refus du mode automatique) ; logo de l’application (T-010c) ; essai réel sur un PC et une tablette.
+
+**Décisions** : l’atelier ne sert qu’au poste du concepteur (base de dev Docker) ; il n’est pas livré aux magasins. Aucune dépendance ajoutée.
+
 ## 29/10/2026 — T-099 : logo du client sur les documents — agent : Claude Code (Opus 5.5)
 
 **Fait** : le logo déposé dans l'outil de distribution est copié par l'installateur dans `C:\ProgramData\VenteWeb\fichiers` et imprimé en haut à gauche des devis, factures, avoirs et reçus, au-dessus de la raison sociale ; sans logo (ou fichier qui n'est pas un PNG), le document sort sans. Une facture déjà émise garde son PDF d'origine. H80. Vérifié : PDF rendu avec image, lecture du logo (absent, invalide), installateur par l'analyseur PowerShell, suite API. Conteneur de test recréé (Docker redémarré).
