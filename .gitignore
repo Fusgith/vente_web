@@ -24,3 +24,6 @@ Source/playwright-report/
 Source/apps/api/src/generated/
 # Atelier du concepteur : construit sur chaque PC (Source/tools/atelier/construire-atelier.ps1)
 Source/tools/atelier/*.exe
+
+# Graphe de lecture du code (graphify), propre à chaque PC
+graphify-out/

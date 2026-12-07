@@ -2,6 +2,12 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 07/12/2026 — Nettoyage des fichiers inutiles — agent : Claude Code (Opus 5.5)
+
+**Fait** : copie du manuel à la racine (`index.html`, `captures/`, déposée sur GitHub le 26/10/2026) retirée, identique à `Docs/manuel/` ; branche locale `claude/wonderful-ramanujan-76d354`, déjà fusionnée, supprimée ; `graphify-out/` ignoré par git.
+
+**Reste** : à supprimer à la main (refus du mode automatique ou dossier protégé) : `Dist/epicerie-essai` et `Dist/epicerie-rasoa-fils` (anciennes versions de test, reconstructibles), `Source/test-results`, `node_modules` à la racine, `.claude/worktrees`.
+
 ## 07/12/2026 — T-103 : atelier du concepteur — agent : Claude Code (Opus 5.5)
 
 **Fait** : double-clic sur `Ouvrir l'atelier.vbs` (racine) → fenêtre Windows « Vente Web — Atelier » (C#, compilée par le `csc` de Windows, sans dépendance ; `Source/tools/atelier/`, l’exe et le raccourci du Bureau sont construits sur chaque PC par `construire-atelier.ps1`). On y démarre et arrête l’application (`scripts/demarrer.mjs`, ports 3000 et 5173 libérés si un ancien lancement les tient), on voit les comptes de la base avec leur rôle et leur état, on copie l’identifiant et le mot de passe de démonstration (lu dans `prisma/seed/data.ts`, caché par défaut), on remet les 8 comptes de démonstration et annule les appairages (`pnpm --filter @vente-web/api db:demo-accounts`, nouveau script `prisma/demo-accounts.ts`) — c’est la cause des refus de connexion : compte bloqué après trop d’essais, mot de passe changé, appareil non appairé —, on repart de zéro (base recréée, migrations, seed), on ouvre l’outil de distribution et on envoie sur GitHub (pull puis push, jamais forcé). Vérifié : compilation sans avertissement, lecture des comptes sur la base de dev (8 actifs, 0 appairage), correspondance des 8 mots de passe.
