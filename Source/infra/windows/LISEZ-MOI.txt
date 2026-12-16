@@ -28,6 +28,12 @@ Version d'essai
 - Ensuite, l'application se verrouille ; les données restent sur ce PC. Demander la version
   complète au vendeur et l'installer comme une mise à jour : tout est retrouvé.
 
+Version complète
+- À installer dans les 30 jours après l'avoir reçue. Elle se lie toute seule à ce PC.
+- Changement de PC : restaurer la sauvegarde sur le nouveau. L'application y marche 15 jours,
+  le temps de demander au vendeur une version pour ce PC.
+- Ne pas modifier les fichiers du dossier de l'application : elle se verrouillerait.
+
 Tous les jours
 - L'application démarre toute seule avec ce PC : le laisser allumé pendant les ventes.
 - « Ouvrir ou arrêter l'application » : l'ouvrir ici, l'arrêter, la redémarrer, retrouver

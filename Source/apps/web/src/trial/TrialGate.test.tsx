@@ -35,13 +35,21 @@ describe('the trial gate (T-105, ADR-0012)', () => {
     expect(await screen.findByText('Application ouverte')).toBeInTheDocument();
   });
 
-  it('asks for the right time when the clock was turned back (H83)', async () => {
-    fakeApi({ 'GET /trial': ok(status('clock')) });
-    mount();
-    expect(await screen.findByText(text.reasons.clock.todo)).toBeInTheDocument();
-  });
+  it.each(['clock', 'altered', 'other-pc-ended'] as const)(
+    'says what to do when the server is locked: %s (H83, H85)',
+    async (state) => {
+      fakeApi({ 'GET /trial': ok(status(state)) });
+      mount();
+      expect(await screen.findByText(text.reasons[state].todo)).toBeInTheDocument();
+    },
+  );
 
-  it.each([ok(status('running')), ok(status('unlimited', null)), 'network' as const])(
+  it.each([
+    ok(status('running')),
+    ok(status('other-pc')),
+    ok(status('unlimited', null)),
+    'network' as const,
+  ])(
     'lets the application through during the trial, unlimited, or when the server is silent',
     async (answer) => {
       fakeApi({ 'GET /trial': answer });

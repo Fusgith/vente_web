@@ -179,7 +179,7 @@ export const ERROR_LABELS = {
     'Le navigateur a mis fin aux notifications de cet appareil : réactivez-les.',
   PUSH_SEND_FAILED:
     'La notification n’est pas partie : vérifiez que le serveur du magasin a accès à Internet, puis réessayez.',
-  TRIAL_ENDED: 'La version d’essai est verrouillée : rechargez la page pour savoir pourquoi.',
+  TRIAL_ENDED: 'L’application est verrouillée : rechargez la page pour savoir pourquoi.',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_LABELS;

@@ -8,6 +8,7 @@ jamais modifié à la main.
   `pnpm dist --nom "…" [--nom-court "…"] [--client <paramètres>]
   [--illimitee | --fin-essai AAAA-MM-JJ]` depuis `Source/`.
   Sans `--illimitee`, c’est une version d’essai de 30 jours (ADR-0012).
+  Le dossier est scellé : ne rien y modifier à la main, l’application se verrouillerait (ADR-0013).
   Au magasin : double-clic sur `Gestion du magasin.exe` (ADR-0011) ; mode d'emploi : `LISEZ-MOI.txt`.
   Avec `--client` (modèle : `Source/infra/windows/client.env.example`), il contient les secrets
   du magasin : à transporter tel quel, jamais à partager.

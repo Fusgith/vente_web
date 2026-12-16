@@ -1,4 +1,4 @@
-import type { TrialStatus } from '@vente-web/shared';
+import { isLocked, type TrialStatus } from '@vente-web/shared';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { TRIAL_ENDED_EVENT } from '../api/client.js';
@@ -25,7 +25,7 @@ export function TrialGate({ children }: { children: ReactNode }) {
   }, [check]);
 
   if (status === undefined) return null;
-  if (status?.state === 'ended' || status?.state === 'clock') {
+  if (status && isLocked(status.state)) {
     return <TrialScreen reason={status.state} onRetry={check} />;
   }
   return <TrialContext.Provider value={status}>{children}</TrialContext.Provider>;

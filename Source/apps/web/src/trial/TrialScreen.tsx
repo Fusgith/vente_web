@@ -1,15 +1,17 @@
+import type { LockedState } from '@vente-web/shared';
+
 import { labels } from '../labels.js';
 import { Frame } from '../shell/Frame.js';
 import { buttonClass, sheetClass } from '../ui/button.js';
 import { Icon } from '../ui/Icon.js';
 
 interface TrialScreenProps {
-  reason: 'ended' | 'clock';
-  /** Once the unlimited version is installed or the clock set right. */
+  reason: LockedState;
+  /** Once another version is installed or the clock set right. */
   onRetry(): void;
 }
 
-/** The lock screen of a trial version that ended (T-105, ADR-0012): why, and what to do. */
+/** The lock screen (T-105, T-108): why the application is locked, and what to do. */
 export function TrialScreen({ reason, onRetry }: TrialScreenProps) {
   const { title, todo } = labels.trial.reasons[reason];
   return (

@@ -28,6 +28,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { buildShopWindow } from './fenetre-magasin.mjs';
+import { sealApi } from './sceller.mjs';
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const distRoot = resolve(source, '..', 'Dist');
@@ -249,17 +250,10 @@ run([
 ]);
 cpSync(join(source, 'apps', 'web', 'dist'), join(app, 'web'), { recursive: true });
 
-// The last day of a trial goes into the built API (ADR-0012): nothing to type at the shop.
-if (trialLastDay !== null) {
-  const trialModule = join(app, 'api', 'dist', 'trial-end.js');
-  const unlimited = readFileSync(trialModule, 'utf8');
-  const limited = unlimited.replace(
-    'TRIAL_LAST_DAY = null;',
-    `TRIAL_LAST_DAY = '${trialLastDay}';`,
-  );
-  if (limited === unlimited) stop([`Fin d’essai non écrite : ${trialModule} a changé de forme.`]);
-  writeFileSync(trialModule, limited);
-}
+// The last day of a trial and the build's date, sealed into the API (ADR-0013): nothing to type
+// at the shop, nothing to change by hand there.
+const builtAt = new Date();
+sealApi(join(app, 'api', 'dist'), { lastDay: trialLastDay, builtAt: builtAt.toISOString() });
 if (clientLogo !== undefined) copyFileSync(clientLogo, join(app, 'logo-client.png'));
 
 const unpacked = join(cache, 'extrait');
@@ -317,10 +311,11 @@ const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], {
   encoding: 'utf8',
 });
 const trialDay = trialLastDay?.split('-').reverse().join('/');
-// A trial and its full version differ in this text (ASCII: PowerShell 5.1 reads it), so the
-// shop window offers the full one as an update, not as a repair.
+// Every build differs in this text (ASCII: PowerShell 5.1 reads it), so the shop window offers
+// the full version, or one rebuilt for another PC, as an update, not as a repair.
+const builtOn = builtAt.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 const version =
-  `${JSON.parse(readFileSync(join(source, 'package.json'), 'utf8')).version}+${commit.stdout.trim()}` +
+  `${JSON.parse(readFileSync(join(source, 'package.json'), 'utf8')).version}+${commit.stdout.trim()} du ${builtOn}` +
   (trialDay === undefined ? '' : ` (essai au ${trialDay})`);
 writeFileSync(join(app, 'version.txt'), `${version}\n`);
 if (client !== undefined) copyFileSync(client, join(app, 'installation.env'));
@@ -328,7 +323,7 @@ if (client !== undefined) copyFileSync(client, join(app, 'installation.env'));
 console.log(`Prêt : ${relative(resolve(source, '..'), target)}${sep} (version ${version})`);
 console.log(
   trialDay === undefined
-    ? '  Version illimitée.'
+    ? '  Version illimitée : à installer dans les 30 jours, elle se lie au PC serveur.'
     : `  Version d’essai : l’application se verrouille après le ${trialDay}.`,
 );
 console.log(

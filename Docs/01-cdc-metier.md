@@ -518,6 +518,7 @@ H14 à H28 tranchés le 26/09 (§16.5), H29 le 27/09 (§16.6), H30 à H35 le 28/
 | H82 | **Annonce de la fin** (T-101, 28/10) : les **7 derniers jours**, l’écran de connexion affiche « Version d’essai jusqu’au … : encore n jours » ; rien avant. | ADR-0012 | Bandeau sur tous les écrans ; e-mail au boss. |
 | H83 | **Horloge reculée** (T-101, 28/10) : si l’horloge du serveur retarde de **plus d’un jour** sur la date la plus tardive déjà vue, l’application se verrouille jusqu’à ce que la date soit remise. | ADR-0012 | Tolérance d’une heure ; pas de contrôle de l’horloge. |
 | H84 | **Étendue du verrou** (T-101, 28/10) : l’essai fini, **toute l’application** se verrouille, écran public et borne compris ; l’écran dit de demander la version complète et que les données sont gardées. | ADR-0012 | Lecture seule après la fin de l’essai. |
+| H85 | **Version illimitée liée à un PC** ⚠️ HYPOTHÈSE (T-108, 17/12) : sans rien saisir, elle se lie au premier PC serveur où elle est installée, dans les **30 jours** de sa construction. Sur un autre PC, elle marche **15 jours** en l’annonçant à l’écran de connexion, puis se verrouille ; une version reconstruite se lie au nouveau PC. Un dossier dont les fichiers ou la date ont été modifiés se verrouille aussitôt. | ADR-0013 | Verrou immédiat sur un autre PC ; autres durées ; pas de lien au PC. |
 
 ### 16.3 Corrections de l'utilisateur du 23/09/2026
 

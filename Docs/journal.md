@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 17/12/2026 — T-108 : protection de la version livrée — agent : Claude Code (Opus 5.5)
+
+**Fait** : toujours aucune clé. Le dossier construit est scellé : changer la date de l’essai ou un fichier de l’API verrouille l’application, et le code livré n’est plus lisible. La version illimitée se lie toute seule au premier PC serveur ; ailleurs, elle l’annonce pendant 15 jours, puis se verrouille. L’écran de verrouillage dit la raison et quoi faire. `version.txt` porte la date de construction.
+
+**Vérifié** : types, lint et toute la suite (902 tests) ; vente complète de bout en bout (devis, caisse, livraison) sur l’API scellée et minifiée ; serveur du client dans sept cas (essai en cours, date changée à la main, fichier changé, essai fini, première installation, copie sur un autre PC, copie depuis 16 jours) ; deuxième connexion ailleurs dans un vrai navigateur : le premier appareil revient à l’écran de connexion (T-106).
+
+**Décisions** : ADR-0013 (complète l’ADR-0012) ; H85 ⚠️ HYPOTHÈSE : 30 jours pour installer, 15 jours sur un autre PC. Aucune dépendance ajoutée : le minifieur est celui de Vite.
+
+**Reste** : construction complète par l’outil, puis essai réel sur un PC et une tablette. Copie pendant les 30 premiers jours, disque cloné, informaticien : seul un contrôle en ligne (serveur OVH) l’empêcherait.
+
 ## 17/12/2026 — T-107 : guide d’utilisation dans l’application — agent : Claude Code (Opus 5.5)
 
 **Fait** : guide pas à pas pour une première prise en main (`Source/apps/web/guide/`) : accueil par métier, dix chapitres, 39 captures où les boutons à toucher sont entourés et numérotés. À la construction, `plugin.ts` met images et texte dans un seul fichier `guide.html` (2 Mo) : sans Internet, sans script, imprimable, lisible en double-cliquant dessus. Dans l’application, le bouton « Guide » du bandeau l’ouvre au chapitre du rôle actif, par-dessus le travail en cours ; l’écran de connexion propose « Première fois ? Ouvrir le guide ». `Gestion du magasin.exe` l’ouvre aussi. Le bandeau passe à la ligne sur un petit téléphone au lieu de déborder.

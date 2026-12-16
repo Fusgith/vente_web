@@ -36,6 +36,11 @@ export function LoginScreen({ notice, resume }: LoginScreenProps) {
           label={labels.guide.openFromLogin}
           className={buttonClass('link', 'md', 'mt-3 -ml-4')}
         />
+        {trial?.state === 'other-pc' && trial.expires && (
+          <p className="mt-5 border-t border-rule pt-4 font-semibold text-ink">
+            {labels.trial.otherPc(formatDate(trial.expires))}
+          </p>
+        )}
         {daysLeft !== null && trial?.expires && (
           // The last days of a trial (H82): the shop asks for the full version in time.
           <p className="mt-5 border-t border-rule pt-4 text-ink-2">
