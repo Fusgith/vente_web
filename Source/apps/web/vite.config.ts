@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+import { userGuide } from './guide/plugin.js';
 import brand from '../../packages/shared/src/brand.json' with { type: 'json' };
 
 // Application name fixed at build time (RG-APP-01, ADR-0006): `pnpm dist` checks the names
@@ -55,6 +56,7 @@ export default defineConfig({
     tailwindcss(),
     appTitle,
     appIcons,
+    userGuide,
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon.svg'],
@@ -81,8 +83,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // The guide is only read now and then, and too heavy to keep on every tablet (T-107).
+        globIgnores: ['guide.html'],
         // API calls are never served from the cache: the server is the truth (ADR-0001).
-        navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//, /^\/guide\.html/],
         // The owner's notifications, app closed (T-033e): `public/push-sw.js`, run first.
         importScripts: ['push-sw.js'],
       },

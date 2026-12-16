@@ -1,9 +1,10 @@
 import { formatDate } from '@vente-web/shared';
 
+import { GuideButton } from '../guide/GuideButton.js';
 import { labels } from '../labels.js';
 import { Frame } from '../shell/Frame.js';
 import { trialDaysLeft, useTrial } from '../trial/context.js';
-import { sheetClass } from '../ui/button.js';
+import { buttonClass, sheetClass } from '../ui/button.js';
 import type { ResumeHint } from './context.js';
 import { PasswordLogin } from './PasswordLogin.js';
 
@@ -30,6 +31,11 @@ export function LoginScreen({ notice, resume }: LoginScreenProps) {
     >
       <div className={`${sheetClass} mx-auto my-auto w-full max-w-xl p-5 sm:p-6`}>
         <PasswordLogin initialUsername={resume?.username ?? ''} />
+        <GuideButton
+          chapter="connexion"
+          label={labels.guide.openFromLogin}
+          className={buttonClass('link', 'md', 'mt-3 -ml-4')}
+        />
         {daysLeft !== null && trial?.expires && (
           // The last days of a trial (H82): the shop asks for the full version in time.
           <p className="mt-5 border-t border-rule pt-4 text-ink-2">

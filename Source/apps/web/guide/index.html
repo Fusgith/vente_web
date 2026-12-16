@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guide d’utilisation</title>
+    <!--
+      The user guide, opened from the application and readable alone (T-107). It becomes one file at
+      build time (plugin.ts inlines the pictures), so it holds no script and no address: the pictures
+      are the only files, taken by e2e/guide-captures.spec.ts.
+    -->
+    <style>
+      :root {
+        --ink: #1b1e3f;
+        --ink-2: #474c6b;
+        --cotton: #f1f3f6;
+        --rule: #d3d8e3;
+        --saffron: #f5b301;
+        --saffron-soft: #fff2cc;
+        --madder: #b42318;
+        --madder-soft: #fbe9e7;
+        --job: #1b1e3f;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--cotton);
+        color: var(--ink);
+        font:
+          17px/1.55 system-ui,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      a {
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid var(--saffron);
+        outline-offset: 2px;
+      }
+
+      /* The row of chapters, always at hand. */
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        padding: 6px 12px;
+        background: var(--ink);
+      }
+      nav a {
+        flex: none;
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 8px;
+        color: #fff;
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      nav a:hover {
+        background: #ffffff26;
+      }
+
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 24px 20px 64px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 34px;
+        line-height: 1.15;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 28px;
+        line-height: 1.2;
+        color: var(--job);
+      }
+      h3 {
+        margin: 36px 0 8px;
+        font-size: 20px;
+        line-height: 1.3;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 70ch;
+      }
+      .lead {
+        color: var(--ink-2);
+        font-size: 18px;
+      }
+
+      /* Home: one card per job, in the colour of that job's screen. */
+      .jobs {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
+        margin: 20px 0 28px;
+        padding: 0;
+        list-style: none;
+      }
+      .jobs a {
+        display: block;
+        height: 100%;
+        padding: 16px 18px;
+        border-radius: 10px;
+        background: var(--job);
+        color: #fff;
+        text-decoration: none;
+      }
+      .jobs a:hover {
+        outline: 3px solid var(--saffron);
+      }
+      .jobs strong {
+        display: block;
+        font-size: 20px;
+      }
+      .jobs .light a {
+        border: 1px solid var(--rule);
+        background: #fff;
+        color: var(--ink);
+      }
+
+      .sales {
+        --job: #2b3a92;
+      }
+      .cashier {
+        --job: #17693f;
+      }
+      .warehouse {
+        --job: #3e4c59;
+      }
+      .manager {
+        --job: #6a2c77;
+      }
+      .owner {
+        --job: #7a4a12;
+      }
+
+      section {
+        scroll-margin-top: 72px;
+        margin-top: 48px;
+      }
+      /* One chapter at a time: the address (#caisse) chooses it, home otherwise. */
+      @supports selector(:has(a)) {
+        @media screen {
+          section:not(#accueil):not(:target) {
+            display: none;
+          }
+          main:has(section:target:not(#accueil)) #accueil {
+            display: none;
+          }
+          section {
+            margin-top: 0;
+          }
+        }
+      }
+
+      /* The steps: the number is the one of the way to go, the rings are on the picture. */
+      ol.way {
+        margin: 24px 0 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: way;
+      }
+      ol.way > li {
+        max-width: none;
+        margin: 0 0 28px;
+        padding: 18px 20px 20px;
+        border: 1px solid var(--rule);
+        border-top: 5px solid var(--job);
+        border-radius: 10px;
+        background: #fff;
+        counter-increment: way;
+      }
+      ol.way > li > h3 {
+        margin: 0 0 8px;
+      }
+      ol.way > li > h3::before {
+        content: 'Étape ' counter(way) ' : ';
+        color: var(--job);
+      }
+      /* What to do on the picture: same numbers, same colour as its rings. */
+      ol.touch {
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+        counter-reset: touch;
+      }
+      ol.touch li {
+        position: relative;
+        margin-bottom: 4px;
+        padding: 3px 0 3px 40px;
+        counter-increment: touch;
+      }
+      ol.touch li::before {
+        content: counter(touch);
+        position: absolute;
+        left: 0;
+        top: 3px;
+        width: 28px;
+        height: 28px;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--saffron);
+        font:
+          800 15px/24px system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      ul {
+        padding-left: 22px;
+      }
+      li {
+        max-width: 74ch;
+      }
+      b.ui {
+        padding: 1px 7px;
+        border: 1px solid #b8bfd0;
+        border-radius: 5px;
+        background: var(--cotton);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      /* A picture is never enlarged: a small window stays small on a wide screen. */
+      figure {
+        width: fit-content;
+        max-width: 100%;
+        margin: 12px 0 0;
+        overflow: hidden;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        background: var(--cotton);
+      }
+      figure img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      figure.small {
+        max-width: 480px;
+      }
+      figure.phone {
+        max-width: 330px;
+      }
+      @media (max-width: 700px) {
+        body {
+          font-size: 16px;
+        }
+        main {
+          padding: 18px 12px 48px;
+        }
+        ol.way > li {
+          padding: 14px;
+        }
+      }
+
+      .good,
+      .care {
+        margin: 12px 0;
+        padding: 10px 14px;
+        border-left: 5px solid var(--saffron);
+        border-radius: 0 8px 8px 0;
+        background: var(--saffron-soft);
+      }
+      .care {
+        border-color: var(--madder);
+        background: var(--madder-soft);
+      }
+      .good > :last-child,
+      .care > :last-child {
+        margin-bottom: 0;
+      }
+
+      details {
+        margin: 0 0 10px;
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        background: #fff;
+      }
+      summary {
+        min-height: 48px;
+        padding: 12px 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      details > :not(summary) {
+        margin-left: 18px;
+        margin-right: 18px;
+      }
+      details > :last-child {
+        margin-bottom: 18px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        font-size: 16px;
+      }
+      th,
+      td {
+        padding: 9px 12px;
+        border: 1px solid var(--rule);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--cotton);
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: 0 0 8px;
+        font-weight: 600;
+      }
+      @media print {
+        nav,
+        .back {
+          display: none;
+        }
+        body {
+          background: #fff;
+          font-size: 11pt;
+        }
+        section {
+          break-before: page;
+        }
+        #accueil {
+          break-before: auto;
+        }
+        figure,
+        ol.way > li > h3 {
+          break-inside: avoid;
+          break-after: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Chapitres">
+      <a href="#accueil">Accueil</a>
+      <a href="#connexion">Se connecter</a>
+      <a href="#commercial">Commercial</a>
+      <a href="#caisse">Caisse</a>
+      <a href="#livraison">Livraison</a>
+      <a href="#responsable">Responsable</a>
+      <a href="#boss">Boss</a>
+      <a href="#admin">Administrateur</a>
+      <a href="#ecran">Écran et borne</a>
+      <a href="#regles">Règles</a>
+      <a href="#problemes">Problèmes</a>
+    </nav>
+
+    <main>
+      <section id="accueil">
+        <h1>Guide d’utilisation</h1>
+        <p class="lead">
+          Vous découvrez l’application ? Lisez « Se connecter », puis le chapitre de votre travail.
+          Dix minutes suffisent.
+        </p>
+
+        <ul class="jobs">
+          <li class="light">
+            <a href="#connexion"><strong>Se connecter</strong>La première fois, et chaque matin</a>
+          </li>
+          <li class="sales">
+            <a href="#commercial"><strong>Je vends</strong>Commercial : devis, commande, ticket</a>
+          </li>
+          <li class="cashier">
+            <a href="#caisse"><strong>J’encaisse</strong>Caissier : appel, paiement, facture</a>
+          </li>
+          <li class="warehouse">
+            <a href="#livraison"><strong>Je livre</strong>Magasinier : préparer, remettre</a>
+          </li>
+          <li class="manager">
+            <a href="#responsable"
+              ><strong>Je surveille</strong>Responsable : files, stock, articles</a
+            >
+          </li>
+          <li class="owner">
+            <a href="#boss"><strong>Je dirige</strong>Boss : remises, chiffres, à distance</a>
+          </li>
+          <li>
+            <a href="#admin"
+              ><strong>Je règle l’application</strong>Administrateur : comptes, postes</a
+            >
+          </li>
+          <li class="light">
+            <a href="#problemes"><strong>Ça ne marche pas</strong>Les messages et quoi faire</a>
+          </li>
+        </ul>
+
+        <h3>Le chemin d’une vente</h3>
+        <ol>
+          <li>
+            Le <strong>commercial</strong> fait la commande et donne un ticket au client (A1).
+          </li>
+          <li>La <strong>caisse</strong> appelle A1, encaisse et donne la facture.</li>
+          <li>Le <strong>magasinier</strong> prépare, appelle A1 et remet la marchandise.</li>
+        </ol>
+
+        <h3>Lire ce guide</h3>
+        <p>
+          Sur les images, les cadres jaunes montrent où toucher. Leurs numéros suivent ceux du
+          texte. Un nom écrit <b class="ui">comme ceci</b> est un bouton ou une case de l’écran.
+        </p>
+        <p>
+          Les images montrent un magasin d’exemple. Sur votre écran, le nom en haut à gauche, les
+          articles et les prix sont ceux de votre magasin.
+        </p>
+      </section>
+
+      <section id="connexion">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Se connecter</h2>
+        <p class="lead">Chaque personne a son compte. L’administrateur vous donne le vôtre.</p>
+
+        <ol class="way">
+          <li>
+            <h3>entrer</h3>
+            <ol class="touch">
+              <li>Tapez votre <b class="ui">Identifiant</b>.</li>
+              <li>Tapez votre <b class="ui">Mot de passe</b>.</li>
+              <li>Touchez <b class="ui">Se connecter</b>.</li>
+            </ol>
+            <figure class="small">
+              <img
+                src="connexion.webp"
+                alt="Écran de connexion : 1 l’identifiant, 2 le mot de passe, 3 le bouton Se connecter"
+              />
+            </figure>
+          </li>
+          <li>
+            <h3>la première fois, choisir votre mot de passe</h3>
+            <p>
+              Le mot de passe reçu ne sert qu’à entrer. L’application vous en demande un à vous.
+            </p>
+            <ol class="touch">
+              <li>
+                Tapez <b class="ui">Votre nouveau mot de passe</b> : 10 caractères au moins, connus
+                de vous seul.
+              </li>
+              <li>Touchez <b class="ui">Se connecter</b>.</li>
+            </ol>
+            <figure class="small">
+              <img
+                src="connexion-nouveau.webp"
+                alt="La première fois : 1 votre nouveau mot de passe, 2 le bouton Se connecter"
+              />
+            </figure>
+          </li>
+          <li>
+            <h3>vérifier que c’est bien vous</h3>
+            <p>
+              Votre nom est en haut à droite. <b class="ui">Guide</b> rouvre ces pages sans fermer
+              votre travail. <b class="ui">Se déconnecter</b> termine votre journée : touchez-le
+              toujours avant de quitter l’appareil.
+            </p>
+            <figure>
+              <img
+                src="bandeau.webp"
+                alt="Le haut de l’écran : votre nom, puis les boutons Guide et Se déconnecter"
+              />
+            </figure>
+          </li>
+        </ol>
+
+        <h3>Bon à savoir</h3>
+        <ul>
+          <li>Un compte ne s’ouvre que sur un appareil à la fois : le nouveau ferme l’ancien.</li>
+          <li>Sans activité, l’écran se verrouille après quelques minutes. Reconnectez-vous.</li>
+          <li>
+            Plusieurs mots de passe faux bloquent le compte quelques minutes. L’administrateur peut
+            le débloquer.
+          </li>
+          <li>
+            Si vous avez plusieurs métiers, choisissez-en un en haut de l’écran, dans
+            <b class="ui">Rôle actif</b>.
+          </li>
+        </ul>
+
+        <details>
+          <summary>Je suis le boss : j’ai reçu un code d’activation</summary>
+          <p>
+            Touchez <b class="ui">J’ai un code d’activation</b>, tapez le code, choisissez votre mot
+            de passe, puis <b class="ui">Enregistrer mon mot de passe</b>. L’administrateur ne le
+            connaît pas.
+          </p>
+        </details>
+        <details>
+          <summary>On me demande un code de validation à 6 chiffres</summary>
+          <p>
+            Le boss et l’administrateur, hors du magasin, tapent aussi le code affiché par
+            l’application d’authentification de leur téléphone. Au magasin, ce code n’est pas
+            demandé.
+          </p>
+        </details>
+      </section>
+
+      <section id="commercial" class="sales">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Je vends</h2>
+        <p class="lead">Commercial. De l’accueil du client au ticket, en quatre étapes.</p>
+
+        <ol class="way">
+          <li>
+            <h3>choisir le client</h3>
+            <p>Touchez <b class="ui">Choisir le client</b>.</p>
+            <figure>
+              <img
+                src="vente-1-ecran.webp"
+                alt="Écran de vente vide, le bouton Choisir le client est entouré"
+              />
+            </figure>
+            <ol class="touch" style="margin-top: 16px">
+              <li>Tapez trois chiffres de son téléphone, ou le début de son nom.</li>
+              <li>Touchez son nom dans la liste.</li>
+            </ol>
+            <figure>
+              <img
+                src="vente-1-client.webp"
+                alt="Recherche du client : 1 la case de recherche, 2 le client trouvé"
+              />
+            </figure>
+            <p class="good">
+              Il n’est pas dans la liste ? Touchez <b class="ui">Nouveau client</b>, tapez son nom
+              et son téléphone, puis <b class="ui">Enregistrer le client</b>.
+            </p>
+          </li>
+          <li>
+            <h3>ajouter les articles</h3>
+            <ol class="touch">
+              <li>Tapez le début du nom de l’article, ou son code.</li>
+              <li>
+                Touchez l’unité vendue : pièce, paquet ou carton. L’article entre dans le devis.
+              </li>
+            </ol>
+            <figure>
+              <img
+                src="vente-2-article.webp"
+                alt="Recherche d’un article : 1 le mot savon, 2 le bouton pièce"
+              />
+            </figure>
+            <p class="good">
+              Plus rapide : touchez un article dans <b class="ui">Les plus vendus</b>, ou lisez le
+              code-barres avec <b class="ui">Scanner</b>.
+            </p>
+          </li>
+          <li>
+            <h3>vérifier et valider</h3>
+            <ol class="touch">
+              <li>
+                Une quantité à changer ? Touchez-la. Tapez la bonne, puis <b class="ui">Valider</b>.
+              </li>
+              <li>
+                Annoncez le net à payer au client. Il est d’accord : touchez
+                <b class="ui">Valider la commande</b>.
+              </li>
+            </ol>
+            <figure>
+              <img
+                src="vente-3-devis.webp"
+                alt="Devis en tableau : 1 la quantité d’une ligne, 2 le bouton Valider la commande"
+              />
+            </figure>
+            <p class="good">À cet instant, la marchandise est réservée pour lui.</p>
+          </li>
+          <li>
+            <h3>donner le ticket</h3>
+            <p>
+              Dites ou notez le numéro au client : c’est lui qu’on appellera à la caisse. Puis
+              touchez
+              <b class="ui">Nouveau devis</b> pour le client suivant.
+            </p>
+            <figure>
+              <img
+                src="vente-4-ticket.webp"
+                alt="Commande validée : le ticket A1 en grand et le bouton Nouveau devis"
+              />
+            </figure>
+          </li>
+        </ol>
+
+        <h3>Aussi utile</h3>
+        <details>
+          <summary>Changer l’unité, ou retirer un article</summary>
+          <p>
+            Touchez la quantité de la ligne. Choisissez l’unité, tapez la quantité, puis
+            <b class="ui">Valider</b>. La corbeille rouge retire la ligne.
+          </p>
+          <figure class="small">
+            <img
+              src="vente-ligne.webp"
+              alt="Pavé d’une ligne : unités, quantité, corbeille, Valider"
+            />
+          </figure>
+        </details>
+        <details>
+          <summary>Le client veut seulement un devis</summary>
+          <p>
+            Touchez <b class="ui">Enregistrer le devis</b> : il reçoit un numéro, et rien n’est
+            réservé. <b class="ui">Ouvrir le PDF</b> l’affiche pour l’imprimer ou l’envoyer.
+          </p>
+          <figure>
+            <img
+              src="vente-devis-enregistre.webp"
+              alt="Devis enregistré avec son numéro et le bouton Ouvrir le PDF"
+            />
+          </figure>
+        </details>
+        <details>
+          <summary>Retrouver, reprendre ou annuler un devis</summary>
+          <p>
+            Touchez <b class="ui">Mes devis et commandes</b>. Pour le devis d’un collègue, tapez son
+            numéro.
+          </p>
+          <figure>
+            <img
+              src="vente-mes-commandes.webp"
+              alt="Liste de mes devis et commandes, avec leur état et les boutons"
+            />
+          </figure>
+          <table style="margin-top: 14px">
+            <thead>
+              <tr>
+                <th>État</th>
+                <th>Ce que vous pouvez faire</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Devis</td>
+                <td><b class="ui">Reprendre</b> pour le continuer</td>
+              </tr>
+              <tr>
+                <td>Validée, en file</td>
+                <td><b class="ui">Annuler</b> si le client renonce</td>
+              </tr>
+              <tr>
+                <td>À la caisse</td>
+                <td>Rien : le caissier s’en occupe</td>
+              </tr>
+              <tr>
+                <td>Renvoyée par la caisse</td>
+                <td><b class="ui">Reprendre</b>, corriger, puis valider de nouveau</td>
+              </tr>
+              <tr>
+                <td>Expirée</td>
+                <td><b class="ui">Réactiver</b> si le client revient</td>
+              </tr>
+            </tbody>
+          </table>
+        </details>
+        <details>
+          <summary>« Stock insuffisant »</summary>
+          <p>
+            L’application propose les deux solutions : ramener la quantité à ce qui reste, ou
+            retirer la ligne. Demandez au client, puis touchez l’une des deux.
+          </p>
+        </details>
+        <details>
+          <summary>Le client demande une remise</summary>
+          <p>
+            C’est la caisse qui l’accorde. Si l’administrateur l’a autorisé, vous avez aussi un
+            bouton
+            <b class="ui">Remise</b> ; l’écran indique le maximum permis.
+          </p>
+        </details>
+        <details>
+          <summary>Un client a préparé son panier sur la borne</summary>
+          <p>
+            Touchez <b class="ui">Paniers de la borne</b>, puis <b class="ui">Prendre</b>. Appelez
+            le client par son nom : son panier devient votre devis.
+          </p>
+        </details>
+      </section>
+
+      <section id="caisse" class="cashier">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>J’encaisse</h2>
+        <p class="lead">Caissier. Ouvrir la caisse le matin, encaisser, la clôturer le soir.</p>
+
+        <ol class="way">
+          <li>
+            <h3>ouvrir la caisse, le matin</h3>
+            <ol class="touch">
+              <li>Choisissez votre caisse.</li>
+              <li>
+                Comptez l’argent du tiroir et tapez ce montant dans
+                <b class="ui">Fond de caisse</b>.
+              </li>
+              <li>Touchez <b class="ui">Ouvrir la caisse</b>.</li>
+            </ol>
+            <figure>
+              <img
+                src="caisse-1-ouvrir.webp"
+                alt="Ouverture : 1 la caisse, 2 le fond de caisse, 3 le bouton Ouvrir la caisse"
+              />
+            </figure>
+          </li>
+          <li>
+            <h3>appeler le client</h3>
+            <p>
+              Touchez <b class="ui">Appeler le suivant</b>, puis dites son numéro à voix haute.
+              L’écran du magasin l’affiche aussi.
+            </p>
+            <figure>
+              <img
+                src="caisse-2-file.webp"
+                alt="File d’attente de la caisse, le bouton Appeler le suivant est entouré"
+              />
+            </figure>
+            <p class="good">
+              Il ne vient pas ? Touchez <b class="ui">Client absent</b> : il repasse en fin de file.
+            </p>
+          </li>
+          <li>
+            <h3>contrôler la commande</h3>
+            <p>
+              Relisez les lignes avec le client. Tout est bon : touchez <b class="ui">Encaisser</b>.
+            </p>
+            <figure>
+              <img
+                src="caisse-3-controle.webp"
+                alt="La commande du client appelé, le bouton Encaisser est entouré"
+              />
+            </figure>
+            <p class="good">
+              Vous pouvez baisser une quantité, jamais l’augmenter. Pour ajouter un article, touchez
+              <b class="ui">Renvoyer au commercial</b>.
+            </p>
+          </li>
+          <li>
+            <h3>recevoir le paiement</h3>
+            <ol class="touch">
+              <li>Choisissez le <b class="ui">Moyen de paiement</b>.</li>
+              <li>En espèces : tapez la somme reçue. La monnaie à rendre s’affiche.</li>
+              <li>Touchez <b class="ui">Encaisser</b>.</li>
+            </ol>
+            <figure>
+              <img
+                src="caisse-4-paiement.webp"
+                alt="Paiement : 1 le moyen, 2 le montant reçu en espèces, 3 le bouton Encaisser"
+              />
+            </figure>
+            <p class="good">
+              MVola, Orange Money, Airtel Money, carte, virement, chèque : recopiez la référence de
+              l’opération, elle est obligatoire.
+            </p>
+          </li>
+          <li>
+            <h3>donner la facture</h3>
+            <p>
+              Touchez <b class="ui">Ouvrir la facture</b>, imprimez-la et donnez-la. La commande
+              part toute seule à la livraison.
+            </p>
+            <figure>
+              <img
+                src="caisse-5-facture.webp"
+                alt="Paiement enregistré, le bouton Ouvrir la facture est entouré"
+              />
+            </figure>
+          </li>
+          <li>
+            <h3>clôturer, le soir</h3>
+            <p>Touchez <b class="ui">Clôturer la caisse</b>.</p>
+            <ol class="touch">
+              <li>Comptez les espèces du tiroir et tapez le total.</li>
+              <li>Touchez <b class="ui">Clôturer définitivement</b>.</li>
+            </ol>
+            <figure>
+              <img
+                src="caisse-6-cloture.webp"
+                alt="Clôture : 1 les espèces comptées, 2 le bouton Clôturer définitivement"
+              />
+            </figure>
+            <p class="care">
+              Une caisse clôturée ne se rouvre pas. S’il y a un écart, recomptez d’abord ; s’il
+              reste, expliquez-le dans le commentaire.
+            </p>
+          </li>
+        </ol>
+
+        <h3>Aussi utile</h3>
+        <details>
+          <summary>Faire une remise</summary>
+          <p>
+            Sur une ligne, touchez la colonne Remise. Sur toute la commande, touchez
+            <b class="ui">Remise sur le total</b>. Choisissez % ou MGA, tapez la valeur, puis
+            <b class="ui">Appliquer</b>. « Au plus… » indique votre maximum.
+          </p>
+          <figure>
+            <img src="caisse-remise.webp" alt="Saisie d’une remise, avec le maximum permis" />
+          </figure>
+        </details>
+        <details>
+          <summary>La remise dépasse le maximum : demander au boss</summary>
+          <p>Touchez <b class="ui">Demander au boss</b>.</p>
+          <ol class="touch">
+            <li>Tapez la remise voulue, sur un article ou sur le total.</li>
+            <li>Choisissez le motif.</li>
+            <li>Touchez <b class="ui">Envoyer au boss</b>.</li>
+          </ol>
+          <figure>
+            <img
+              src="caisse-demande-boss.webp"
+              alt="Demande au boss : 1 la remise sur le total, 2 le motif, 3 le bouton Envoyer au boss"
+            />
+          </figure>
+          <p style="margin-top: 12px">
+            En attendant, touchez <b class="ui">Remettre en attente</b> et servez le client suivant.
+            Si le boss accorde, la remise s’applique toute seule.
+          </p>
+        </details>
+        <details>
+          <summary>Le client a un code promo</summary>
+          <p>
+            Tapez-le dans <b class="ui">Code promo</b>, puis <b class="ui">Appliquer le code</b>. Un
+            code ne sert qu’une fois.
+          </p>
+        </details>
+        <details>
+          <summary>Le client paie de deux façons</summary>
+          <p>
+            Touchez <b class="ui">Ajouter un moyen de paiement</b> et partagez la somme. Le total
+            doit faire exactement le net à payer.
+          </p>
+          <figure>
+            <img src="caisse-deux-moyens.webp" alt="Paiement partagé entre deux moyens" />
+          </figure>
+        </details>
+        <details>
+          <summary>Annuler ou rembourser une vente déjà payée</summary>
+          <p>
+            Touchez <b class="ui">Annuler ou rembourser une vente</b> et tapez le numéro de la
+            facture. Indiquez le motif et le moyen de remboursement. Le responsable valide sur place
+            avec son mot de passe. La facture reste ; un avoir est créé.
+          </p>
+        </details>
+        <details>
+          <summary>Un client vient payer ce qu’il doit</summary>
+          <p>
+            Touchez <b class="ui">Créances clients</b>, choisissez le client et enregistrez sa
+            somme.
+          </p>
+        </details>
+      </section>
+
+      <section id="livraison" class="warehouse">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Je livre</h2>
+        <p class="lead">
+          Magasinier. Vous ne voyez que des commandes payées : tout ce qui s’affiche peut partir.
+        </p>
+
+        <ol class="way">
+          <li>
+            <h3>prendre une commande</h3>
+            <p>
+              Touchez <b class="ui">Prendre la suivante</b>. Elle est à vous : vos collègues ne
+              peuvent plus la prendre.
+            </p>
+            <figure>
+              <img
+                src="livraison-1-file.webp"
+                alt="File de livraison, le bouton Prendre la suivante est entouré"
+              />
+            </figure>
+          </li>
+          <li>
+            <h3>préparer, puis appeler</h3>
+            <p>
+              Réunissez les articles de la liste. Quand tout est là, touchez
+              <b class="ui">Commande prête : appeler le client</b> et annoncez le numéro.
+            </p>
+            <figure>
+              <img
+                src="livraison-2-preparer.webp"
+                alt="Liste à préparer, le bouton Commande prête est entouré"
+              />
+            </figure>
+          </li>
+          <li>
+            <h3>remettre la marchandise</h3>
+            <ol class="touch">
+              <li>Cochez chaque ligne en la donnant au client.</li>
+              <li>Touchez <b class="ui">Livrer</b>. La marchandise sort du stock.</li>
+            </ol>
+            <figure>
+              <img
+                src="livraison-3-remettre.webp"
+                alt="Remise au client : 1 la case à cocher d’une ligne, 2 le bouton Livrer"
+              />
+            </figure>
+          </li>
+        </ol>
+
+        <h3>Aussi utile</h3>
+        <details>
+          <summary>Il manque un article, ou il est abîmé</summary>
+          <p>
+            Touchez <b class="ui">Signaler une anomalie</b>. Tapez la quantité non remise,
+            choisissez la cause, puis <b class="ui">Signaler au responsable</b>. C’est lui qui
+            décide de la suite.
+          </p>
+        </details>
+        <details>
+          <summary>Le client ne vient pas</summary>
+          <p>
+            Touchez <b class="ui">Client absent</b> : la commande repasse en fin de file. Sa
+            marchandise reste réservée.
+          </p>
+        </details>
+      </section>
+
+      <section id="responsable" class="manager">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Je surveille</h2>
+        <p class="lead">Responsable. Tout est sur une seule page : descendez pour voir la suite.</p>
+
+        <ol class="way">
+          <li>
+            <h3>regarder les files</h3>
+            <p>
+              En haut : l’attente moyenne et les commandes en cours. Dessous : qui attend à la
+              caisse et à la livraison.
+            </p>
+            <ul>
+              <li><b class="ui">Prioritaire</b> fait passer un client devant.</li>
+              <li>La poignée à points, à gauche de la ligne, se glisse pour changer l’ordre.</li>
+              <li>La corbeille annule la commande, avec un motif.</li>
+            </ul>
+            <figure>
+              <img
+                src="responsable-1-files.webp"
+                alt="Supervision : les chiffres du moment et les files"
+              />
+            </figure>
+          </li>
+          <li>
+            <h3>régler les problèmes de livraison</h3>
+            <p>
+              Un article manque ou est abîmé : la commande attend votre décision. Touchez
+              <b class="ui">Remettre en file</b> s’il est retrouvé, ou
+              <b class="ui">Livrer partiellement</b> pour remettre le reste. La caisse rembourse
+              alors ce qui manque.
+            </p>
+          </li>
+          <li>
+            <h3>surveiller le stock</h3>
+            <p>
+              Les articles presque épuisés sont dans la liste. <b class="ui">Ajuster</b> corrige une
+              quantité ; un motif est demandé.
+            </p>
+            <figure>
+              <img
+                src="responsable-stock.webp"
+                alt="Articles sous le seuil d’alerte et bouton Ajuster"
+              />
+            </figure>
+          </li>
+        </ol>
+
+        <h3>Aussi utile</h3>
+        <details>
+          <summary>Créer un article ou changer un prix</summary>
+          <p>
+            Touchez <b class="ui">Nouvel article</b>, ou <b class="ui">Ouvrir</b> sur un article.
+            Chaque unité de vente (pièce, paquet, carton) a son prix. Un nouveau prix commence à la
+            date choisie ; l’ancien reste connu.
+          </p>
+          <figure>
+            <img
+              src="responsable-articles.webp"
+              alt="Liste des articles, avec leurs unités et leurs prix"
+            />
+          </figure>
+        </details>
+        <details>
+          <summary>Entrer beaucoup d’articles d’un coup, avec Excel</summary>
+          <ol>
+            <li>Touchez <b class="ui">Télécharger le modèle</b> et remplissez-le.</li>
+            <li>Choisissez votre fichier et le type d’import : entrée ou inventaire.</li>
+            <li>Touchez <b class="ui">Visualiser</b>, contrôlez, puis validez.</li>
+          </ol>
+          <p>Rien n’est enregistré avant votre validation.</p>
+          <figure>
+            <img
+              src="responsable-import.webp"
+              alt="Import Excel : modèle, fichier, type et Visualiser"
+            />
+          </figure>
+        </details>
+        <details>
+          <summary>Corriger la fiche d’un client</summary>
+          <p>
+            Dans <b class="ui">Clients</b>, cherchez-le et ouvrez sa fiche. Sa catégorie et son type
+            servent aux remises prévues et au crédit.
+          </p>
+        </details>
+        <details>
+          <summary>Voir les ventes et les caisses du jour</summary>
+          <p>
+            Plus bas sur la page : <b class="ui">Chiffres des ventes</b>, puis les caisses du jour
+            avec leur rapport de clôture. <b class="ui">Exports Excel</b> donne les mêmes chiffres
+            dans un fichier.
+          </p>
+        </details>
+        <details>
+          <summary>Savoir qui a fait quoi</summary>
+          <p>
+            Le <b class="ui">Journal d’audit</b> garde chaque opération sensible : qui, quand, quoi,
+            avant et après. Rien ne s’y efface.
+          </p>
+          <figure>
+            <img
+              src="responsable-journal.webp"
+              alt="Journal d’audit : heure, personne, opération, détail"
+            />
+          </figure>
+        </details>
+      </section>
+
+      <section id="boss" class="owner">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Je dirige</h2>
+        <p class="lead">Boss. Sur votre téléphone, au magasin ou à distance.</p>
+
+        <ol class="way">
+          <li>
+            <h3>être prévenu</h3>
+            <p>
+              Dans <b class="ui">Notifications sur cet appareil</b>, touchez
+              <b class="ui">Activer les notifications</b>, puis <b class="ui">Envoyer un essai</b>.
+              Les demandes de remise arrivent alors sur votre téléphone, même application fermée.
+            </p>
+            <p class="good">
+              iPhone ou iPad : ajoutez d’abord l’application à l’écran d’accueil (Partager, puis
+              « Sur l’écran d’accueil ») et ouvrez-la de là.
+            </p>
+          </li>
+          <li>
+            <h3>répondre à une demande de remise</h3>
+            <p>
+              Elle est en haut de la page : le client, la commande, le motif. Pour chaque élément,
+              choisissez <b class="ui">Comme demandé</b>, <b class="ui">Autre valeur</b> ou
+              <b class="ui">Rien</b>. Puis touchez <b class="ui">Accorder</b> ou
+              <b class="ui">Refuser</b>. La caisse est prévenue aussitôt.
+            </p>
+            <figure class="phone">
+              <img
+                src="boss-1-demande.webp"
+                alt="Une demande de remise sur le téléphone, le bouton Accorder est entouré"
+              />
+            </figure>
+          </li>
+          <li>
+            <h3>suivre les ventes</h3>
+            <p>
+              Touchez la période voulue : aujourd’hui, hier, cette semaine, ce mois ou une période
+              libre.
+            </p>
+            <figure class="phone">
+              <img src="boss-2-chiffres.webp" alt="Chiffres des ventes sur le téléphone" />
+            </figure>
+          </li>
+        </ol>
+
+        <h3>Aussi utile</h3>
+        <details>
+          <summary>Fixer la remise maximum de la caisse</summary>
+          <p>
+            Dans <b class="ui">Plafonds de remise</b>, tapez le pourcentage permis. Le plafond le
+            plus précis l’emporte : l’unité, puis l’article, puis sa catégorie, puis le plafond
+            général.
+          </p>
+          <figure class="phone">
+            <img src="boss-plafonds.webp" alt="Plafonds de remise : général, puis par catégorie" />
+          </figure>
+        </details>
+        <details>
+          <summary>Donner un code promo à un client</summary>
+          <p>
+            Choisissez le client, la remise et la date limite, puis
+            <b class="ui">Émettre le code promo</b>. Donnez-lui le code : il sert une seule fois.
+          </p>
+          <figure class="phone">
+            <img src="boss-codes.webp" alt="Formulaire d’un code promo" />
+          </figure>
+        </details>
+        <details>
+          <summary>Prévoir des remises ou mettre un article en avant</summary>
+          <ul>
+            <li>
+              <b class="ui">Règles de remise</b> : selon la quantité, le client ou une période de
+              promotion.
+            </li>
+            <li>
+              <b class="ui">Articles à proposer</b> : ils s’affichent en tête chez les commerciaux,
+              avec votre argument.
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Vendre à crédit</summary>
+          <p>
+            Dans <b class="ui">Conditions de crédit</b>, fixez le montant maximum et le délai. Sans
+            condition, la caisse ne vend pas à crédit. <b class="ui">Créances clients</b> montre ce
+            qui reste dû.
+          </p>
+        </details>
+        <details>
+          <summary>Combien de temps garder une commande non payée</summary>
+          <p>
+            Dans <b class="ui">Durée de réservation</b>, tapez le nombre de jours. Zéro : jusqu’à la
+            fin de la journée. Ensuite, la marchandise redevient disponible.
+          </p>
+        </details>
+      </section>
+
+      <section id="admin">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Je règle l’application</h2>
+        <p class="lead">
+          Administrateur. Ces réglages se font une fois, avant d’ouvrir le magasin.
+        </p>
+
+        <ol class="way">
+          <li>
+            <h3>remplir la fiche du magasin</h3>
+            <p>
+              Dans <b class="ui">Paramètres</b> : nom, adresse, téléphone, NIF, STAT. C’est ce qui
+              s’imprime sur les factures. Terminez par <b class="ui">Enregistrer</b>.
+            </p>
+            <figure>
+              <img src="admin-parametres.webp" alt="Paramètres du magasin" />
+            </figure>
+          </li>
+          <li>
+            <h3>créer un compte par personne</h3>
+            <p>Dans <b class="ui">Comptes</b>, touchez <b class="ui">Nouveau compte</b>.</p>
+            <ol class="touch">
+              <li>Tapez un identifiant court, sans espace.</li>
+              <li>Tapez le nom complet.</li>
+              <li>Cochez son métier.</li>
+              <li>Touchez <b class="ui">Créer le compte</b>.</li>
+            </ol>
+            <figure>
+              <img
+                src="admin-1-compte.webp"
+                alt="Nouveau compte : 1 identifiant, 2 nom complet, 3 rôles, 4 Créer le compte"
+              />
+            </figure>
+            <p class="good">Pour un commercial, donnez aussi la lettre de ses tickets : A, B, C…</p>
+          </li>
+          <li>
+            <h3>lui donner un mot de passe</h3>
+            <ol class="touch">
+              <li>Tapez un mot de passe de départ, 10 caractères au moins.</li>
+              <li>Touchez <b class="ui">Définir le mot de passe</b>.</li>
+            </ol>
+            <figure>
+              <img
+                src="admin-2-mot-de-passe.webp"
+                alt="Accès : 1 le nouveau mot de passe, 2 Définir le mot de passe"
+              />
+            </figure>
+            <p class="good">
+              La personne en choisira un autre à sa première connexion. Pour le boss, touchez plutôt
+              <b class="ui">Créer un code d’activation</b> et donnez-lui ce code.
+            </p>
+          </li>
+          <li>
+            <h3>déclarer les appareils</h3>
+            <p>
+              Dans <b class="ui">Postes du magasin</b>, ajoutez chaque tablette, caisse et comptoir.
+              Puis, sur l’appareil lui-même, connectez-vous en administrateur et touchez
+              <b class="ui">Appairer cet appareil</b>.
+            </p>
+            <figure>
+              <img
+                src="admin-postes.webp"
+                alt="Liste des postes avec le bouton Appairer cet appareil"
+              />
+            </figure>
+            <p class="care">
+              Dès qu’un appareil est appairé, tous les autres doivent l’être pour travailler.
+              Faites-les tous le même jour.
+            </p>
+          </li>
+        </ol>
+
+        <h3>Aussi utile</h3>
+        <details>
+          <summary>Quelqu’un a oublié son mot de passe, ou est bloqué</summary>
+          <p>
+            Dans <b class="ui">Comptes</b>, touchez <b class="ui">Modifier</b> sur sa ligne.
+            Donnez-lui un nouveau mot de passe, ou touchez <b class="ui">Déverrouiller</b>.
+          </p>
+          <figure>
+            <img src="admin-comptes.webp" alt="Liste des comptes avec le bouton Modifier" />
+          </figure>
+        </details>
+        <details>
+          <summary>Quelqu’un quitte le magasin</summary>
+          <p>
+            Ouvrez son compte et décochez <b class="ui">Compte actif</b>. Un compte ne se supprime
+            jamais : ses ventes passées restent à son nom.
+          </p>
+        </details>
+        <details>
+          <summary>Autoriser le commercial à faire des remises</summary>
+          <p>
+            Dans <b class="ui">Remises du commercial</b>, cochez l’autorisation. Les plafonds du
+            boss s’appliquent aussi à lui.
+          </p>
+        </details>
+      </section>
+
+      <section id="ecran">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Écran public et borne</h2>
+        <p class="lead">Deux écrans pour les clients. Ils s’ouvrent sans compte ni mot de passe.</p>
+
+        <h3>L’écran qui appelle les clients</h3>
+        <p>À gauche, la caisse ; à droite, la livraison. Le dernier numéro appelé est en jaune.</p>
+        <figure>
+          <img src="ecran-public.webp" alt="Écran public : A2 à la caisse 1, A1 à la livraison" />
+        </figure>
+        <ol>
+          <li>
+            L’administrateur ouvre <b class="ui">Postes du magasin</b>, ajoute un « Écran public »
+            et touche <b class="ui">Adresse de l’écran</b>.
+          </li>
+          <li>Ouvrez cette adresse sur la télévision ou le PC, en plein écran.</li>
+          <li>Touchez une fois <b class="ui">Activer le son</b>.</li>
+        </ol>
+
+        <h3>La borne où le client prépare son panier</h3>
+        <p>
+          Le client touche ses articles, puis <b class="ui">Terminer</b>, tape son nom et son
+          téléphone, et touche <b class="ui">Envoyer le panier</b>. Un commercial le reprend et
+          l’appelle.
+        </p>
+        <figure>
+          <img src="borne.webp" alt="Borne : les articles à gauche, Mon panier à droite" />
+        </figure>
+        <p style="margin-top: 12px">
+          Même réglage : ajoutez une « Borne libre-service », puis
+          <b class="ui">Adresse de la borne</b>. Elle se remet à zéro toute seule après chaque
+          client.
+        </p>
+      </section>
+
+      <section id="regles">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Les règles à connaître</h2>
+        <p class="lead">Elles valent pour tout le monde, et l’application les applique seule.</p>
+        <table>
+          <tbody>
+            <tr>
+              <th scope="row">Facture</th>
+              <td>
+                Les numéros se suivent. Une facture ne se modifie pas et ne s’efface pas : une vente
+                annulée donne un avoir.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Stock</th>
+              <td>
+                La marchandise est réservée quand la commande est validée, et sort du stock à la
+                livraison. Une commande jamais payée la libère.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Prix</th>
+              <td>Un nouveau prix commence à sa date. Les ventes déjà faites ne changent pas.</td>
+            </tr>
+            <tr>
+              <th scope="row">Remise</th>
+              <td>
+                La caisse va jusqu’au plafond. Au-delà, il faut une remise prévue, un code promo ou
+                l’accord du boss.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Traces</th>
+              <td>
+                Chaque remise, paiement, annulation ou correction est noté avec votre nom. Ne prêtez
+                jamais votre compte.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="problemes">
+        <a class="back" href="#accueil">Retour à l’accueil</a>
+        <h2>Ça ne marche pas</h2>
+        <p class="lead">Cherchez le message affiché à l’écran.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Message ou problème</th>
+              <th>Quoi faire</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>« Serveur injoignable »</td>
+              <td>
+                Vérifiez le Wi-Fi de l’appareil, puis <b class="ui">Réessayer</b>. Si tous les
+                postes sont touchés, prévenez le responsable : le PC du magasin est peut-être
+                éteint.
+              </td>
+            </tr>
+            <tr>
+              <td>« Compte verrouillé après plusieurs échecs »</td>
+              <td>
+                Attendez les minutes indiquées, ou demandez à l’administrateur de toucher
+                <b class="ui">Déverrouiller</b>.
+              </td>
+            </tr>
+            <tr>
+              <td>« Écran verrouillé après… d’inactivité »</td>
+              <td>C’est normal. Reconnectez-vous.</td>
+            </tr>
+            <tr>
+              <td>L’écran de connexion revient tout seul</td>
+              <td>
+                Votre compte a été ouvert sur un autre appareil. Reconnectez-vous ici ; si ce
+                n’était pas vous, prévenez l’administrateur.
+              </td>
+            </tr>
+            <tr>
+              <td>La connexion est refusée sur une tablette neuve</td>
+              <td>L’administrateur doit appairer cet appareil.</td>
+            </tr>
+            <tr>
+              <td>« Stock insuffisant »</td>
+              <td>Baissez la quantité ou retirez la ligne : les deux boutons sont proposés.</td>
+            </tr>
+            <tr>
+              <td>« Les montants doivent faire exactement le net à payer. »</td>
+              <td>Corrigez un des montants : leur total doit être égal au net à payer.</td>
+            </tr>
+            <tr>
+              <td>« Au plus… : au-delà, demandez la remise au boss. »</td>
+              <td>Baissez la remise, ou touchez <b class="ui">Demander au boss</b>.</td>
+            </tr>
+            <tr>
+              <td>« Écran public indisponible » ou « Borne indisponible »</td>
+              <td>L’administrateur vérifie l’adresse et le poste dans « Postes du magasin ».</td>
+            </tr>
+            <tr>
+              <td>Le boss ne reçoit pas de notification</td>
+              <td>
+                Autorisez-les dans les réglages du téléphone, puis touchez
+                <b class="ui">Envoyer un essai</b>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="margin-top: 16px">
+          Autre message ? Lisez-le en entier : il dit quoi faire. Sinon, prenez l’écran en photo et
+          montrez-la au responsable.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

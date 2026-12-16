@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 /** How often idleness is checked; a sleeping tablet is also checked as soon as it wakes. */
 export const IDLE_CHECK_INTERVAL_MS = 5_000;
 
-const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+/** What counts as using the application. */
+export const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
 /**
  * Calls `onIdle` once after `idleMs` without user activity (RG-USR-03: 5 min on a tablet,

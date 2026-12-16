@@ -24,12 +24,13 @@ handle @api {
 	}
 }
 
-# Everything else is the PWA; its entry files are never cached, so an update shows at once.
+# Everything else is the PWA; its entry files are never cached, so an update shows at once. The
+# application shows its own guide in a frame (T-107): framed by itself only, never by another site.
 handle {
 	root * {$VW_APP}/web
-	@entry path / /index.html /sw.js /push-sw.js /registerSW.js /manifest.webmanifest
+	@entry path / /index.html /guide.html /sw.js /push-sw.js /registerSW.js /manifest.webmanifest
 	header @entry Cache-Control no-cache
-	header Content-Security-Policy "default-src 'self'; connect-src 'self' wss://{host}; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+	header Content-Security-Policy "default-src 'self'; connect-src 'self' wss://{host}; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
 	try_files {path} /index.html
 	file_server
 }

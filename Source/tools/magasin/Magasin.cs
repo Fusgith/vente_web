@@ -47,21 +47,21 @@ namespace VenteWebAtelier
             {
                 new Intitule("Que voulez-vous faire ?", "Chaque choix ouvre ses étapes, dans l'ordre.", null),
                 tuileAppli, tuileInstaller, tuileVerifier, tuileSauver,
-                new Tuile("Guide", "Le manuel de l'application et le guide d'installation.", delegate { Ouvrir(pageGuide); })
+                new Tuile("Guide", "Le guide d'utilisation de l'application et le guide d'installation.", delegate { Ouvrir(pageGuide); })
             };
         }
 
         private void ConstruireGuide()
         {
-            Carte manuel = new Carte(0, "Manuel de l'application");
-            manuel.AjouterTexte("Tous les écrans, rôle par rôle, avec des images : commercial, caisse, magasinier, responsable, boss, admin.");
-            manuel.AjouterBouton("Ouvrir le manuel", delegate { OuvrirDehors(Path.Combine(Serveur.App, @"manuel\index.html")); }).Principal = true;
+            Carte utilisation = new Carte(0, "Guide d'utilisation");
+            utilisation.AjouterTexte("Pas à pas, métier par métier, avec des images. Chaque employé l'ouvre aussi dans l'application, par le bouton Guide.");
+            utilisation.AjouterBouton("Ouvrir le guide d'utilisation", delegate { OuvrirDehors(Path.Combine(Serveur.App, @"web\guide.html")); }).Principal = true;
             Carte installation = new Carte(0, "Guide d'installation");
             installation.AjouterTexte("Première installation, réglage de la box, mise à jour, sauvegardes, serveur perdu.");
-            installation.AjouterBouton("Ouvrir le guide", delegate { OuvrirDehors(Path.Combine(Serveur.Dossier, "LISEZ-MOI.txt")); });
+            installation.AjouterBouton("Ouvrir le guide d'installation", delegate { OuvrirDehors(Path.Combine(Serveur.Dossier, "LISEZ-MOI.txt")); });
             pageGuide = new Control[]
             {
-                new Intitule("Guide", "Les deux documents s'ouvrent dans une autre fenêtre.", RetourAccueil), manuel, installation
+                new Intitule("Guide", "Les deux documents s'ouvrent dans une autre fenêtre.", RetourAccueil), utilisation, installation
             };
         }
 

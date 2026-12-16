@@ -10,6 +10,8 @@ import { useAuth } from '../auth/context.js';
 import { switchableRoles } from '../auth/roles.js';
 import { useIdleLock } from '../auth/useIdleLock.js';
 import { DeliveryWorkspace } from '../delivery/DeliveryWorkspace.js';
+import { ROLE_CHAPTER } from '../guide/chapters.js';
+import { GuideButton } from '../guide/GuideButton.js';
 import { labels } from '../labels.js';
 import { RealtimeProvider } from '../realtime/RealtimeProvider.js';
 import { AuditLogPanel } from '../manager/AuditLogPanel.js';
@@ -95,7 +97,7 @@ function Shell({ me, children }: Omit<AppShellProps, 'realtime'>) {
           <span className="text-14 leading-5 text-white/80">{ROLE_LABELS[activeRole]}</span>
         )}
       </span>
-      <span className="flex h-12 gap-0.5">
+      <span className="flex flex-wrap justify-end gap-0.5">
         {roles.length > 1 && (
           <label className="relative block h-12 w-48 bg-frame-deep text-white active:bg-frame-press">
             <span className="pointer-events-none absolute top-1 left-4 text-14 leading-5 font-medium text-white/80">
@@ -119,6 +121,10 @@ function Shell({ me, children }: Omit<AppShellProps, 'realtime'>) {
             />
           </label>
         )}
+        <GuideButton
+          chapter={ROLE_CHAPTER[activeRole]}
+          className={buttonClass('band', 'md', 'h-12')}
+        />
         <button
           type="button"
           onClick={() => void signOut()}

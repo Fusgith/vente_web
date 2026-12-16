@@ -2,6 +2,14 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 17/12/2026 — T-107 : guide d’utilisation dans l’application — agent : Claude Code (Opus 5.5)
+
+**Fait** : guide pas à pas pour une première prise en main (`Source/apps/web/guide/`) : accueil par métier, dix chapitres, 39 captures où les boutons à toucher sont entourés et numérotés. À la construction, `plugin.ts` met images et texte dans un seul fichier `guide.html` (2 Mo) : sans Internet, sans script, imprimable, lisible en double-cliquant dessus. Dans l’application, le bouton « Guide » du bandeau l’ouvre au chapitre du rôle actif, par-dessus le travail en cours ; l’écran de connexion propose « Première fois ? Ouvrir le guide ». `Gestion du magasin.exe` l’ouvre aussi. Le bandeau passe à la ligne sur un petit téléphone au lieu de déborder.
+
+**Vérifié** : chaque bouton cité par le guide existe dans les libellés (test) ; captures refaites par Playwright ; guide ouvert par le Caddy du client avec ses règles de sécurité, en 1200, 800, 390 et 360 px, aucune image manquante.
+
+**Décisions** : il remplace `Docs/manuel/` (T-098), retiré : un seul document à tenir à jour. Lire le guide compte comme une activité : la session ne se verrouille pas (RG-USR-03). Il n’est pas dans le cache hors ligne de l’application, pour ne pas alourdir la première ouverture.
+
 ## 17/12/2026 — T-106 : retour à l’écran de connexion — agent : Claude Code (Opus 5.5)
 
 **Fait** : quand une session est fermée (connexion sur un autre appareil, échéance, inactivité), la première demande qui échoue ramène à l’écran de connexion, avec la raison et l’identifiant déjà rempli. Avant, seuls le changement de rôle et le maintien de session le faisaient : la recherche de client affichait « Connexion requise. » et l’utilisateur restait bloqué.

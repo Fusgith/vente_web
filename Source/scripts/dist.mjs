@@ -308,7 +308,6 @@ for (const script of ['installer.ps1', 'services.ps1', 'sauvegarder.ps1', 'resta
   writeFileSync(join(app, 'scripts', script), `\uFEFF${text}`);
 }
 copyFileSync(join(windows, 'LISEZ-MOI.txt'), join(target, 'LISEZ-MOI.txt'));
-cpSync(resolve(source, '..', 'Docs', 'manuel'), join(app, 'manuel'), { recursive: true });
 buildShopWindow(join(target, 'Gestion du magasin.exe'));
 
 // The server reads the same name as APP_NAME (TOTP issuer).

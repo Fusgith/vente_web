@@ -88,6 +88,14 @@ export const labels = {
     remote: 'À distance',
   },
 
+  /** The user guide, opened over the current screen (T-107). */
+  guide: {
+    open: 'Guide',
+    openFromLogin: 'Première fois ? Ouvrir le guide',
+    title: 'Guide d’utilisation',
+    close: 'Fermer',
+  },
+
   /** Quick search and entry of the quote screen (RG-DEV-06). */
   sales: {
     search: 'Rechercher un article',
