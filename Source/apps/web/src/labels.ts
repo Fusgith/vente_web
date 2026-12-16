@@ -18,7 +18,6 @@ import { closingLabels } from './labels-closing.js';
 import { deliveryLabels } from './labels-delivery.js';
 import { displayLabels } from './labels-display.js';
 import { kioskBasketsLabels, kioskLabels } from './labels-kiosk.js';
-import { licenseLabels } from './labels-license.js';
 import { issueLabels } from './labels-issues.js';
 import { mineLabels } from './labels-mine.js';
 import { importsLabels } from './labels-imports.js';
@@ -29,6 +28,7 @@ import { registerLabels } from './labels-register.js';
 import { requestsLabels } from './labels-requests.js';
 import { stockLabels } from './labels-stock.js';
 import { supervisionLabels } from './labels-supervision.js';
+import { trialLabels } from './labels-trial.js';
 
 /** French UI labels (ADR-0004): no French string hard-coded in logic or components. */
 export const labels = {
@@ -323,7 +323,7 @@ export const labels = {
   display: displayLabels,
   /** The self-service kiosk and its baskets on the tablet (T-036, RG-BOR-01 à 06). */
   kiosk: kioskLabels,
-  license: licenseLabels,
+  trial: trialLabels,
   kioskBaskets: kioskBasketsLabels,
 
   /** Cancelling a paid sale (T-053, RG-ANN-02). */

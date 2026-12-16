@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 16/12/2026 — T-105 : version d’essai sans clé — agent : Claude Code (Opus 5.5)
+
+**Fait** : plus aucune clé. Dans l’outil de distribution, on coche « Version illimitée » ou on laisse un dernier jour d’essai (30 jours proposés) ; la date est écrite dans le dossier construit et le magasin n’a rien à saisir. Après ce jour, toute l’application se verrouille, écran public compris ; la version complète s’installe par-dessus et garde les données. Supprimés : signature des clés, code du serveur, écran « Activation », `scripts/licence.mjs`, dossier `Dist/.licence` (jamais créé, aucune clé émise). Guide du magasin corrigé.
+
+**Vérifié** : lint, types et toute la suite de tests ; page de l’outil (case, date proposée, valeurs envoyées) ; refus d’une date illisible ou passée ; serveur client assemblé, dans quatre cas : essai fini la veille (verrou), 3 jours restants (annonce), 30 jours, version illimitée.
+
+**Reste** : construction complète par l’outil et essai réel sur un PC et une tablette (T-104). Défaut vu pendant l’essai réseau, en attente de l’accord de l’utilisateur : quand une session est fermée par une connexion ailleurs, la recherche de client affiche « Connexion requise. » au lieu de revenir à l’écran de connexion.
+
+**Décisions** : ADR-0012 (remplace l’ADR-0010) ; H81, H82 et H84 reformulées. Une version illimitée peut être recopiée : à reprendre avec le serveur OVH si besoin. Aucune dépendance ajoutée.
+
 ## 16/12/2026 — T-104 : « Gestion du magasin.exe », plus aucun .cmd — agent : Claude Code (Opus 5.5)
 
 **Fait** : le dossier livré au client s’ouvre par `Gestion du magasin.exe` (`Source/tools/magasin`, compilé pendant `pnpm dist`) : ouvrir et arrêter l’application, installer ou mettre à jour, vérifier le PC, sauvegarder, restaurer, guide. Les cinq `.cmd` du projet sont supprimés ; les scripts PowerShell tournent derrière la fenêtre. À chaque ouverture, la fenêtre vérifie Windows, les programmes fournis, la place, les ports, l’adresse, le disque externe, les services et la dernière sauvegarde. **Défaut trouvé** : PostgreSQL et le module des mots de passe demandent la bibliothèque Visual C++ de Microsoft, qui n’était pas dans le dossier ; sur un Windows neuf, l’installation aurait échoué. Elle est maintenant livrée avec eux. L’atelier vérifie à l’ouverture Node.js, Docker Desktop, Git et pnpm, avec la page de téléchargement de celui qui manque, et se reconstruit quand son code a changé.

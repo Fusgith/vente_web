@@ -21,8 +21,12 @@ Première installation
      « Ouvrir l'application » (https://<adresse du serveur>) ;
    - avec un nom de domaine : sur la box, DHCP, serveur DNS = l'adresse du serveur. Les
      appareils ouvrent alors l'adresse affichée dans la fenêtre (https://...).
-7. Activation : l'application s'ouvre sur « Activation » et montre le code du serveur.
-   L'envoyer au vendeur, puis coller la clé reçue. Un autre PC serveur demande une autre clé.
+
+Version d'essai
+- Rien à saisir : l'essai marche dès l'installation, jusqu'à son dernier jour. L'écran de
+  connexion l'annonce la dernière semaine.
+- Ensuite, l'application se verrouille ; les données restent sur ce PC. Demander la version
+  complète au vendeur et l'installer comme une mise à jour : tout est retrouvé.
 
 Tous les jours
 - L'application démarre toute seule avec ce PC : le laisser allumé pendant les ventes.
@@ -57,4 +61,4 @@ Restauration
 - Serveur perdu : sur un PC neuf avec la même adresse fixe, copier ce dossier, installer, puis
   restaurer la sauvegarde du disque externe (« Choisir un autre fichier… ») ou la plus récente
   du coffre OVH avec le mot de passe de l'enveloppe. Les appareils retrouvent l'application à la
-  même adresse ; l'activation demande une nouvelle clé.
+  même adresse.

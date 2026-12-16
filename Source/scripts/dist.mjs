@@ -2,6 +2,8 @@
 // ADR-0006, ADR-0007, T-080). From Source/:
 //   pnpm dist --nom "Épicerie Rasoa" --nom-court "Rasoa" [--client <paramètres du magasin>]
 //     [--logo-app <dossier avec icon-192.png et icon-512.png>] [--logo-client <fichier PNG>]
+//     [--illimitee | --fin-essai <AAAA-MM-JJ>]
+// Without --illimitee the folder is a trial version: 30 days, or up to --fin-essai (ADR-0012).
 // Without --client the folder updates an installed server; with it, it also installs a new one.
 // The distribution tool (scripts/outil.mjs, T-102), opened from the atelier, fills these in.
 // Messages are in French: this command is run by the shop's integrator, not only by developers.
@@ -26,14 +28,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { buildShopWindow } from './fenetre-magasin.mjs';
-import { BACKUP_WARNING, vendorPublicKey } from './licence.mjs';
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const distRoot = resolve(source, '..', 'Dist');
 const cache = join(distRoot, '.telechargements');
 const windows = join(source, 'infra', 'windows');
 const usage =
-  'Usage : pnpm dist --nom "Épicerie Rasoa" --nom-court "Rasoa" [--client <fichier de paramètres>] [--logo-app <dossier>] [--logo-client <fichier PNG>]';
+  'Usage : pnpm dist --nom "Épicerie Rasoa" --nom-court "Rasoa" [--client <fichier de paramètres>] [--logo-app <dossier>] [--logo-client <fichier PNG>] [--illimitee | --fin-essai <AAAA-MM-JJ>]';
 
 // Third-party programs of the bundle, pinned by SHA-256 (journal, T-080). Caddy needs the OVH
 // DNS module, which no official release carries: it is built once with xcaddy (Go from go.dev)
@@ -161,6 +162,8 @@ try {
       client: { type: 'string' },
       'logo-app': { type: 'string' },
       'logo-client': { type: 'string' },
+      illimitee: { type: 'boolean' },
+      'fin-essai': { type: 'string' },
     },
     strict: true,
   }).values;
@@ -179,6 +182,17 @@ const clientLogo =
   options['logo-client'] === undefined ? undefined : resolve(process.cwd(), options['logo-client']);
 if (clientLogo !== undefined && !existsSync(clientLogo))
   stop([`Logo du client introuvable : ${clientLogo}`, usage]);
+
+// A trial unless the unlimited version is asked for (H81): forgetting never gives it away.
+const trialLastDay = options.illimitee
+  ? null
+  : (options['fin-essai'] ?? new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
+if (trialLastDay !== null) {
+  const end = Date.parse(`${trialLastDay}T23:59:59+03:00`);
+  if (Number.isNaN(end) || new Date(end).toISOString().slice(0, 10) !== trialLastDay)
+    stop([`Dernier jour de l’essai illisible : ${trialLastDay}`, usage]);
+  if (end < Date.now()) stop([`Dernier jour de l’essai déjà passé : ${trialLastDay}`]);
+}
 
 const client = options.client === undefined ? undefined : resolve(process.cwd(), options.client);
 if (client !== undefined) {
@@ -235,18 +249,17 @@ run([
 ]);
 cpSync(join(source, 'apps', 'web', 'dist'), join(app, 'web'), { recursive: true });
 
-// Every package is a trial bound to one server (ADR-0010): the vendor's public key goes into
-// the built API only, so a copy of the source or of another package does not unlock it.
-const { publicKey, created } = vendorPublicKey();
-const licenseModule = join(app, 'api', 'dist', 'license-key.js');
-const unlocked = readFileSync(licenseModule, 'utf8');
-const locked = unlocked.replace(
-  'LICENSE_PUBLIC_KEY = null;',
-  `LICENSE_PUBLIC_KEY = ${JSON.stringify(publicKey)};`,
-);
-if (locked === unlocked) stop([`Clé publique non écrite : ${licenseModule} a changé de forme.`]);
-writeFileSync(licenseModule, locked);
-if (created) console.log(`Clé du vendeur créée. ${BACKUP_WARNING}`);
+// The last day of a trial goes into the built API (ADR-0012): nothing to type at the shop.
+if (trialLastDay !== null) {
+  const trialModule = join(app, 'api', 'dist', 'trial-end.js');
+  const unlimited = readFileSync(trialModule, 'utf8');
+  const limited = unlimited.replace(
+    'TRIAL_LAST_DAY = null;',
+    `TRIAL_LAST_DAY = '${trialLastDay}';`,
+  );
+  if (limited === unlimited) stop([`Fin d’essai non écrite : ${trialModule} a changé de forme.`]);
+  writeFileSync(trialModule, limited);
+}
 if (clientLogo !== undefined) copyFileSync(clientLogo, join(app, 'logo-client.png'));
 
 const unpacked = join(cache, 'extrait');
@@ -304,11 +317,21 @@ const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], {
   cwd: source,
   encoding: 'utf8',
 });
-const version = `${JSON.parse(readFileSync(join(source, 'package.json'), 'utf8')).version}+${commit.stdout.trim()}`;
+const trialDay = trialLastDay?.split('-').reverse().join('/');
+// A trial and its full version differ in this text (ASCII: PowerShell 5.1 reads it), so the
+// shop window offers the full one as an update, not as a repair.
+const version =
+  `${JSON.parse(readFileSync(join(source, 'package.json'), 'utf8')).version}+${commit.stdout.trim()}` +
+  (trialDay === undefined ? '' : ` (essai au ${trialDay})`);
 writeFileSync(join(app, 'version.txt'), `${version}\n`);
 if (client !== undefined) copyFileSync(client, join(app, 'installation.env'));
 
 console.log(`Prêt : ${relative(resolve(source, '..'), target)}${sep} (version ${version})`);
+console.log(
+  trialDay === undefined
+    ? '  Version illimitée.'
+    : `  Version d’essai : l’application se verrouille après le ${trialDay}.`,
+);
 console.log(
   client === undefined
     ? '  Mise à jour d’un serveur installé : copier le dossier, double-clic sur « Gestion du magasin.exe ».'

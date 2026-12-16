@@ -7,7 +7,7 @@ import type { AccessOrigin, AuthMe, Role } from '@vente-web/shared';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 
 import { buildApp } from '../src/app.js';
-import type { LicenseOptions } from '../src/plugins/license.js';
+import type { TrialOptions } from '../src/plugins/trial.js';
 import type { PushSend } from '../src/plugins/push.js';
 import type { Db } from '../src/db.js';
 import { loadEnv } from '../src/env.js';
@@ -41,13 +41,13 @@ export async function createTestApp(
   {
     captureLogs = false,
     push,
-    license,
+    trial,
   }: {
     captureLogs?: boolean;
     /** The owner's notifications go to this fake push service (T-033e). */
     push?: PushSend;
-    /** A trial license checked with the test's own vendor key (T-101). */
-    license?: LicenseOptions;
+    /** A trial version with the test's own last day and clock (T-105). */
+    trial?: TrialOptions;
   } = {},
 ): Promise<TestApp> {
   const db = createTestDb();
@@ -70,7 +70,7 @@ export async function createTestApp(
     fastify: { logger },
     expiry: { sweepMs: 0 },
     ...(push ? { push: { send: push } } : {}),
-    ...(license ? { license } : {}),
+    ...(trial ? { trial } : {}),
   });
   await app.ready();
   return {

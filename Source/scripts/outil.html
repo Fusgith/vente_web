@@ -87,8 +87,7 @@
       }
       input[type='text'],
       input[type='date'],
-      select,
-      textarea {
+      select {
         font: inherit;
         color: var(--ink);
         border: 1px solid #b9bfd0;
@@ -99,15 +98,23 @@
       }
       input:focus-visible,
       select:focus-visible,
-      textarea:focus-visible,
       button:focus-visible {
         outline: 3px solid var(--indigo);
         outline-offset: 1px;
       }
-      textarea {
-        font-family: Consolas, monospace;
-        font-size: 14px;
-        word-break: break-all;
+      input:disabled {
+        color: var(--ink-2);
+        background: #eef0f5;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
       }
       .row {
         display: flex;
@@ -210,7 +217,7 @@
   <body>
     <header>
       <h1>Outil de distribution</h1>
-      <p>Préparer le dossier d’un magasin et ses clés de licence, sans terminal.</p>
+      <p>Préparer le dossier d’un magasin, en version d’essai ou illimitée, sans terminal.</p>
     </header>
     <main>
       <section aria-labelledby="t-app">
@@ -266,7 +273,17 @@
               <input id="BACKUP_DISK" type="text" placeholder="E:\VenteWeb" />
               <small>Pour les sauvegardes ; vide si aucun</small>
             </label>
+            <label>
+              Dernier jour de l’essai
+              <input id="finEssai" type="date" required />
+              <small>L’application se verrouille le lendemain</small>
+            </label>
           </div>
+
+          <label class="check">
+            <input id="illimitee" type="checkbox" />
+            Version illimitée : sans date de fin, pour un magasin qui a acheté
+          </label>
 
           <div class="logo" style="margin-top: 16px">
             <img id="client-logo" alt="Logo du magasin" hidden />
@@ -294,50 +311,6 @@
           <p id="build-msg" class="note" hidden></p>
           <pre id="build-log" hidden aria-live="polite"></pre>
         </form>
-      </section>
-
-      <section aria-labelledby="t-key">
-        <h2 id="t-key">Clé de licence</h2>
-        <p class="lead">
-          Le magasin lit le code de son serveur sur l’écran « Activation » et vous l’envoie ; collez
-          ici ce code, puis renvoyez-lui la clé.
-        </p>
-        <form id="licence">
-          <div class="grid">
-            <label>
-              Client
-              <input id="lic-client" type="text" list="client-names" required />
-              <datalist id="client-names"></datalist>
-            </label>
-            <label>
-              Code du serveur
-              <input id="lic-machine" type="text" required placeholder="3F2C-0A91-77B4-C2D0" />
-            </label>
-            <label>
-              Dernier jour de l’essai
-              <input id="lic-fin" type="date" />
-            </label>
-            <label style="align-self: end; display: flex; gap: 8px; align-items: center">
-              <input id="lic-sans-fin" type="checkbox" />
-              Sans fin (version achetée)
-            </label>
-          </div>
-          <div class="row">
-            <button class="primary" type="submit">Créer la clé</button>
-          </div>
-          <p id="lic-msg" class="note" hidden></p>
-          <div id="lic-result" hidden>
-            <label style="margin-top: 14px">
-              Clé à envoyer au magasin
-              <textarea id="lic-key" rows="4" readonly></textarea>
-            </label>
-            <div class="row"><button type="button" id="lic-copy">Copier la clé</button></div>
-          </div>
-        </form>
-        <p class="note" id="vendor-warning" hidden></p>
-        <div class="row">
-          <button type="button" id="open-licence">Ouvrir le dossier de la clé du vendeur</button>
-        </div>
       </section>
     </main>
 
@@ -450,10 +423,21 @@
         });
       }
 
+      const isoDay = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+
+      function setUnlimited(unlimited) {
+        $('illimitee').checked = unlimited;
+        $('finEssai').disabled = unlimited;
+      }
+
       function fill(client) {
         $('nom').value = client?.nom ?? '';
         $('nomCourt').value = client?.nomCourt ?? '';
         for (const key of FIELDS) $(key).value = client?.params?.[key] ?? DEFAULTS[key] ?? '';
+        // Thirty days of trial suggested, unless a later day was already chosen (H81).
+        $('finEssai').min = isoDay(0);
+        $('finEssai').value = client?.finEssai >= isoDay(0) ? client.finEssai : isoDay(30);
+        setUnlimited(client?.illimitee === true);
         clientLogo = null;
         $('client-logo-file').value = '';
         setImage('client-logo', client?.logoClient ?? null);
@@ -467,13 +451,8 @@
         const select = $('client');
         const chosen = select.value;
         select.replaceChildren(new Option('Nouveau magasin', ''));
-        $('client-names').replaceChildren();
-        for (const client of state.clients) {
-          select.append(new Option(client.nom, client.slug));
-          $('client-names').append(new Option(client.nom));
-        }
+        for (const client of state.clients) select.append(new Option(client.nom, client.slug));
         select.value = state.clients.some((client) => client.slug === chosen) ? chosen : '';
-        show('vendor-warning', state.vendorKey ? state.backupWarning : '');
       }
 
       async function load() {
@@ -533,6 +512,8 @@
             nom: $('nom').value,
             nomCourt: $('nomCourt').value,
             params,
+            illimitee: $('illimitee').checked,
+            finEssai: $('finEssai').value,
             logoClient: clientLogo,
           });
           if (data) {
@@ -554,7 +535,7 @@
           if (end?.[1] === 'OK') {
             show(
               'build-msg',
-              `Dossier prêt : Dist\\${end[2]}. Copiez-le sur le PC serveur puis double-cliquez sur « Installer ou mettre a jour ».`,
+              `Dossier prêt : Dist\\${end[2]}. Copiez-le sur le PC serveur puis double-cliquez sur « Gestion du magasin.exe ».`,
               'success',
             );
           } else {
@@ -580,43 +561,8 @@
       $('open-build').addEventListener('click', () =>
         call('/ouvrir', { dossier: $('client').value }),
       );
-      $('open-licence').addEventListener('click', () => call('/ouvrir', { dossier: '.licence' }));
+      $('illimitee').addEventListener('change', (event) => setUnlimited(event.target.checked));
 
-      $('lic-sans-fin').addEventListener('change', (event) => {
-        $('lic-fin').disabled = event.target.checked;
-      });
-
-      $('licence').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        $('lic-result').hidden = true;
-        const sansFin = $('lic-sans-fin').checked;
-        if (!sansFin && !$('lic-fin').value) {
-          show('lic-msg', 'Choisissez le dernier jour de l’essai, ou « Sans fin ».', 'error');
-          return;
-        }
-        const { ok, data } = await call('/licence', {
-          client: $('lic-client').value,
-          machine: $('lic-machine').value,
-          fin: sansFin ? null : $('lic-fin').value,
-        });
-        if (!ok) {
-          show('lic-msg', (data?.problems ?? ['Échec.']).join(' '), 'error');
-          return;
-        }
-        $('lic-key').value = data.key;
-        $('lic-result').hidden = false;
-        show('lic-msg', '');
-        state.vendorKey = true;
-        render();
-      });
-
-      $('lic-copy').addEventListener('click', async () => {
-        await navigator.clipboard.writeText($('lic-key').value);
-        show('lic-msg', 'Clé copiée.', 'success');
-      });
-
-      // Thirty days of trial suggested (H81: the vendor chooses each time).
-      $('lic-fin').value = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
       load().catch(() =>
         show('build-msg', 'L’outil ne répond pas : relancez « Outil de distribution ».', 'error'),
       );

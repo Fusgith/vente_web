@@ -4,16 +4,16 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import './fonts.css';
 import './index.css';
-import { LicenseGate } from './license/LicenseGate.js';
+import { TrialGate } from './trial/TrialGate.js';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
-// Every screen, the public ones too, waits for the server's trial license (T-101).
+// Every screen, the public ones too, stops at the end of a trial version (T-105).
 const mount = (node: ReactNode) =>
   createRoot(root).render(
     <StrictMode>
-      <LicenseGate>{node}</LicenseGate>
+      <TrialGate>{node}</TrialGate>
     </StrictMode>,
   );
 

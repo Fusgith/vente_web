@@ -1,5 +1,5 @@
-// The distribution tool (T-102): builds a shop's package and makes its trial keys from a page in
-// the browser, so that the vendor never types a command. Opened from the atelier (tools/atelier).
+// The distribution tool (T-102): builds a shop's package, trial or unlimited, from a page in the
+// browser, so that the vendor never types a command. Opened from the atelier (tools/atelier).
 // It listens on 127.0.0.1 only and every call carries this run's token (another site cannot
 // drive it). What it keeps — the shops' parameters and logos — stays in Dist/.outil/ (never
 // versioned: it holds secrets).
@@ -9,8 +9,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { createServer } from 'node:http';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
-import { BACKUP_WARNING, hasVendorKey, licenceDir, licenseKey } from './licence.mjs';
 
 const scripts = dirname(fileURLToPath(import.meta.url));
 const source = resolve(scripts, '..');
@@ -75,8 +73,6 @@ function state() {
   return {
     clients: clients(),
     logoApp: pngFile(join(appLogoDir, 'icon-192.png')),
-    vendorKey: hasVendorKey(),
-    backupWarning: BACKUP_WARNING,
   };
 }
 
@@ -90,6 +86,10 @@ function build(body, response) {
   const problems = check.ok ? [] : [...check.problems];
   if (!IPV4.test(String(params.LAN_IP ?? '').trim()))
     problems.push('Adresse du serveur attendue, ex. 192.168.1.10.');
+  const illimitee = body.illimitee === true;
+  const finEssai = String(body.finEssai ?? '');
+  if (!illimitee && !/^\d{4}-\d{2}-\d{2}$/.test(finEssai))
+    problems.push('Choisissez le dernier jour de l’essai, ou cochez « Version illimitée ».');
   if (building) problems.push('Une construction est déjà en cours.');
   if (problems.length > 0) return reply(response, 422, { problems });
 
@@ -99,7 +99,7 @@ function build(body, response) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, 'client.json'),
-    `${JSON.stringify({ nom: name, nomCourt: shortName }, null, 2)}\n`,
+    `${JSON.stringify({ nom: name, nomCourt: shortName, illimitee, finEssai }, null, 2)}\n`,
   );
   const lines = Object.entries(params)
     .filter(([key]) => /^[A-Z0-9_]+$/.test(key))
@@ -114,6 +114,7 @@ function build(body, response) {
 
   const args = [join(scripts, 'dist.mjs'), '--nom', name, '--nom-court', shortName];
   args.push('--client', join(dir, 'client.env'));
+  args.push(...(illimitee ? ['--illimitee'] : ['--fin-essai', finEssai]));
   if (existsSync(join(appLogoDir, 'icon-512.png'))) args.push('--logo-app', appLogoDir);
   if (existsSync(join(dir, 'logo-client.png')))
     args.push('--logo-client', join(dir, 'logo-client.png'));
@@ -195,17 +196,8 @@ const server = createServer(async (request, response) => {
         );
         return reply(response, saved ? 200 : 422, state());
       }
-      case '/licence': {
-        const result = licenseKey({
-          client: body.client,
-          machine: body.machine,
-          lastDay: body.fin ? body.fin : null,
-        });
-        return reply(response, result.problems ? 422 : 200, result);
-      }
       case '/ouvrir': {
-        const target =
-          body.dossier === '.licence' ? licenceDir : resolve(distRoot, String(body.dossier ?? ''));
+        const target = resolve(distRoot, String(body.dossier ?? ''));
         if (target.startsWith(distRoot + sep)) openFolder(target);
         return reply(response, 200, {});
       }

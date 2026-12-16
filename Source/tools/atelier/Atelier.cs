@@ -29,7 +29,7 @@ namespace VenteWebAtelier
                 "avec la liste des comptes et leur mot de passe. Un compte bloqué ou oublié se répare ici.",
                 delegate { Ouvrir(pageEssai); });
             tuileLivrer = new Tuile("Préparer la version d'un client", "Ouvrir l'outil de distribution dans le navigateur : " +
-                "nom et logo du magasin, construction du dossier à installer, clé de licence.", delegate { OuvrirOutil(); });
+                "nom et logo du magasin, version d'essai ou illimitée, dossier à installer.", delegate { OuvrirOutil(); });
             tuileGitHub = new Tuile("Sauvegarder sur GitHub", "Envoyer ce qui est enregistré sur ce PC vers le dépôt GitHub.",
                 delegate { Ouvrir(pageGitHub); });
             accueil = new Control[]
