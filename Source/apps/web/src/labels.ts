@@ -78,6 +78,8 @@ export const labels = {
   session: {
     locked: (minutes: number) =>
       `Écran verrouillé après ${minutes} min d’inactivité : reconnectez-vous.`,
+    closed:
+      'Votre session a été fermée, par exemple parce que ce compte s’est connecté sur un autre appareil. Reconnectez-vous.',
   },
 
   shell: {

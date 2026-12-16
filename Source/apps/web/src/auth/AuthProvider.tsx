@@ -2,16 +2,10 @@ import type { AuthMe, LoginBody, Role } from '@vente-web/shared';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { authApi } from '../api/auth.js';
-import { ApiError } from '../api/client.js';
+import { ApiError, SESSION_LOST_EVENT } from '../api/client.js';
 import { errorMessage } from '../api/error-message.js';
 import { labels } from '../labels.js';
-import {
-  AuthContext,
-  isSessionLost,
-  type AuthContextValue,
-  type AuthState,
-  type ResumeHint,
-} from './context.js';
+import { AuthContext, type AuthContextValue, type AuthState, type ResumeHint } from './context.js';
 
 /**
  * The server drops a session after `idleMinutes` without requests, writing `last_seen_at` at
@@ -34,13 +28,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'authenticated', me });
   }, []);
 
-  /** Ends the screen side of a session the server no longer knows; never resurrects one. */
-  const sessionLost = useCallback((error: ApiError) => {
-    setState((current) =>
-      current.status === 'authenticated'
-        ? { status: 'anonymous', notice: errorMessage(error), resume: resumeHintOf(current.me) }
-        : current,
-    );
+  /**
+   * Ends the screen side of a session the server no longer knows, whichever request found out
+   * (T-106); never resurrects one. Without an open session on screen, 401 is the normal answer.
+   */
+  useEffect(() => {
+    const onLost = (event: Event) => {
+      const error = (event as CustomEvent<ApiError>).detail;
+      const notice = error.code === 'AUTH_REQUIRED' ? labels.session.closed : errorMessage(error);
+      setState((current) =>
+        current.status === 'authenticated'
+          ? { status: 'anonymous', notice, resume: resumeHintOf(current.me) }
+          : current,
+      );
+    };
+    window.addEventListener(SESSION_LOST_EVENT, onLost);
+    return () => window.removeEventListener(SESSION_LOST_EVENT, onLost);
   }, []);
 
   useEffect(() => {
@@ -79,15 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const switchRole = useCallback(
-    async (role: Role) => {
-      try {
-        authenticated(await authApi.switchRole(role));
-      } catch (error) {
-        if (isSessionLost(error)) sessionLost(error);
-        throw error;
-      }
-    },
-    [authenticated, sessionLost],
+    async (role: Role) => authenticated(await authApi.switchRole(role)),
+    [authenticated],
   );
 
   const keepAlive = useCallback(() => {
@@ -96,11 +92,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authApi.me().then(
       (me) =>
         setState((current) => (current.status === 'authenticated' ? { ...current, me } : current)),
-      (error: unknown) => {
-        if (isSessionLost(error)) sessionLost(error);
-      },
+      // A closed session is reported by the request itself; anything else waits for the next one.
+      () => undefined,
     );
-  }, [sessionLost]);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({ state, signIn, signOut, lock, switchRole, keepAlive }),

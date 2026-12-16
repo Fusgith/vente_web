@@ -20,6 +20,18 @@ export const API_BASE = '/api/v1';
 /** Sent on `window` when a trial version is locked: the gate shows why (T-105). */
 export const TRIAL_ENDED_EVENT = 'vente-web:trial-ended';
 
+/**
+ * Sent on `window`, with the `ApiError` as detail, when any request finds the session closed
+ * (a sign-in on another device, H19): the sign-in provider goes back to the login screen (T-106).
+ */
+export const SESSION_LOST_EVENT = 'vente-web:session-lost';
+const SESSION_LOST_CODES = new Set<string>([
+  'AUTH_REQUIRED',
+  'AUTH_SESSION_EXPIRED',
+  'AUTH_SESSION_IDLE',
+  'AUTH_ORIGIN_MISMATCH',
+]);
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -59,7 +71,11 @@ export async function apiRequest(path: string, options: RequestOptions = {}): Pr
     const body = typeof payload === 'object' && payload !== null ? payload : {};
     const code = 'code' in body && isErrorCode(body.code) ? body.code : 'UNEXPECTED_RESPONSE';
     if (code === 'TRIAL_ENDED') window.dispatchEvent(new Event(TRIAL_ENDED_EVENT));
-    throw new ApiError(response.status, code, 'details' in body ? body.details : undefined);
+    const error = new ApiError(response.status, code, 'details' in body ? body.details : undefined);
+    if (SESSION_LOST_CODES.has(code)) {
+      window.dispatchEvent(new CustomEvent(SESSION_LOST_EVENT, { detail: error }));
+    }
+    throw error;
   }
   return payload;
 }

@@ -1,8 +1,6 @@
 import type { AuthMe, LoginBody, Role } from '@vente-web/shared';
 import { createContext, use } from 'react';
 
-import { ApiError } from '../api/client.js';
-
 /** The identifier kept on the login screen after an idle lock. */
 export interface ResumeHint {
   username: string;
@@ -19,7 +17,7 @@ export interface AuthContextValue {
   signIn(body: LoginBody): Promise<void>;
   signOut(): Promise<void>;
   lock(): void;
-  /** Rejects with an `ApiError`; a lost session also sends the user back to the login screen. */
+  /** Rejects with an `ApiError`. */
   switchRole(role: Role): Promise<void>;
   /** Called on user activity; pings the server at most once a minute. */
   keepAlive(): void;
@@ -31,16 +29,4 @@ export function useAuth(): AuthContextValue {
   const value = use(AuthContext);
   if (!value) throw new Error('useAuth outside AuthProvider');
   return value;
-}
-
-/** Codes meaning the session is gone: back to the login screen, with the reason. */
-const SESSION_LOST_CODES = new Set([
-  'AUTH_REQUIRED',
-  'AUTH_SESSION_EXPIRED',
-  'AUTH_SESSION_IDLE',
-  'AUTH_ORIGIN_MISMATCH',
-]);
-
-export function isSessionLost(error: unknown): error is ApiError {
-  return error instanceof ApiError && SESSION_LOST_CODES.has(error.code);
 }

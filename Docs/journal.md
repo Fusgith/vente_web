@@ -2,6 +2,14 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 17/12/2026 — T-106 : retour à l’écran de connexion — agent : Claude Code (Opus 5.5)
+
+**Fait** : quand une session est fermée (connexion sur un autre appareil, échéance, inactivité), la première demande qui échoue ramène à l’écran de connexion, avec la raison et l’identifiant déjà rempli. Avant, seuls le changement de rôle et le maintien de session le faisaient : la recherche de client affichait « Connexion requise. » et l’utilisateur restait bloqué.
+
+**Vérifié** : types, lint, 317 tests de l’application web, dont un nouveau sur ce cas.
+
+**Reste** : guide d’utilisation dans l’application (T-107), puis protection de la version limitée (T-108).
+
 ## 16/12/2026 — T-105 : version d’essai sans clé — agent : Claude Code (Opus 5.5)
 
 **Fait** : plus aucune clé. Dans l’outil de distribution, on coche « Version illimitée » ou on laisse un dernier jour d’essai (30 jours proposés) ; la date est écrite dans le dossier construit et le magasin n’a rien à saisir. Après ce jour, toute l’application se verrouille, écran public compris ; la version complète s’installe par-dessus et garde les données. Supprimés : signature des clés, code du serveur, écran « Activation », `scripts/licence.mjs`, dossier `Dist/.licence` (jamais créé, aucune clé émise). Guide du magasin corrigé.

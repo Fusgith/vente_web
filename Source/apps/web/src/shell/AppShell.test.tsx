@@ -2,6 +2,7 @@ import { ERROR_LABELS } from '@vente-web/shared';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { apiRequest } from '../api/client.js';
 import { App } from '../App.js';
 import { labels } from '../labels.js';
 import { shopToday } from '../owner/dashboard-period.js';
@@ -118,6 +119,20 @@ describe('signed-in shell', () => {
     // Same person, same tablet: the identifier is kept, only the password is asked again.
     expect(await screen.findByLabelText(labels.login.username)).toHaveValue(HERY.username);
     expect(screen.getByLabelText(labels.login.password)).toHaveFocus();
+  });
+
+  it('returns to the login screen when any request finds the session closed (T-106)', async () => {
+    fakeApi({
+      'GET /auth/me': ok(meFor({ user: RIJA, activeRole: 'sales' })),
+      'GET /customers': apiError(401, 'AUTH_REQUIRED'),
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: labels.shell.signOut });
+
+    await act(() => apiRequest('/customers').catch(() => undefined));
+
+    expect(await screen.findByText(labels.session.closed)).toBeVisible();
+    expect(screen.getByLabelText(labels.login.username)).toHaveValue(RIJA.username);
   });
 
   it('signs out', async () => {
