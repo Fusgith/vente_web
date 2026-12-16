@@ -21,17 +21,33 @@ namespace VenteWebAtelier
         }
     }
 
-    // Boutons des pages : chaque opération lance ses commandes sans fenêtre et suit leurs messages dans la barre du bas.
-    internal sealed partial class Atelier
+    // Fenêtre dont les boutons lancent des commandes sans fenêtre et suivent leurs messages dans la barre du bas.
+    internal abstract class FenetreActions : Cadre
     {
-        private bool occupe;
+        protected bool occupe;
         private string enCours = "";
         private string derniereErreur;
         private string echecEtape;
 
+        protected FenetreActions(string nom, string titre, string sousTitre) : base(nom, titre, sousTitre)
+        {
+        }
+
+        // Met les pages à jour d'après le dernier état lu.
+        protected abstract void Appliquer();
+
+        // Relit l'état de ce PC, puis met les pages à jour.
+        protected abstract void Rafraichir();
+
+        // Ligne à ne montrer nulle part ailleurs (mot de passe) : true si la fenêtre s'en est chargée.
+        protected virtual bool Intercepter(string ligne)
+        {
+            return false;
+        }
+
         // Lance les étapes l'une après l'autre ; s'arrête à la première qui échoue. duree : secondes annoncées tant que
         // l'opération n'a jamais été mesurée sur ce PC. reussite : message final (sinon, le dernier message reste affiché).
-        private void Lancer(string titre, int duree, Etape[] etapes, string reussite, Action<bool> fin)
+        protected void Lancer(string titre, int duree, Etape[] etapes, string reussite, Action<bool> fin)
         {
             if (occupe) return;
             occupe = true;
@@ -60,7 +76,7 @@ namespace VenteWebAtelier
         {
             try
             {
-                return Depot.Executer(etape.Commande, Recevoir);
+                return Execution.Executer(etape.Commande, Recevoir);
             }
             catch (Win32Exception erreur)
             {
@@ -82,8 +98,9 @@ namespace VenteWebAtelier
         // « ::Couleur::texte » ou « ✔ texte » : message à montrer ; les autres lignes vont seulement dans les détails.
         private void TraiterLigne(string ligne)
         {
+            if (Intercepter(ligne)) return;
             string couleur, texte;
-            bool annonce = Depot.Decouper(Depot.Masquer(ligne), out couleur, out texte);
+            bool annonce = Execution.Decouper(Execution.Masquer(ligne), out couleur, out texte);
             Journaliser(texte);
             texte = texte.Trim();
             if (!annonce || texte.Length == 0) return;
@@ -112,7 +129,24 @@ namespace VenteWebAtelier
             }
         }
 
-        private static Ton TonDe(string couleur)
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (occupe && e.CloseReason == CloseReason.UserClosing)
+            {
+                DialogResult choix = MessageBox.Show(this, "Une opération est en cours : " + enCours.ToLowerInvariant() +
+                    ".\n\nFermer quand même ? Elle sera interrompue.", Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2);
+                if (choix != DialogResult.Yes)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+                Execution.Interrompre();
+            }
+            base.OnFormClosing(e);
+        }
+
+        protected static Ton TonDe(string couleur)
         {
             switch (couleur)
             {

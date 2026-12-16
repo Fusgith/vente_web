@@ -2,7 +2,7 @@
   Construit Source\tools\atelier\VenteWeb-Atelier.exe (l'atelier du concepteur : essayer l'application, comptes et mots
   de passe de démonstration, version d'un client, GitHub, sans fenêtre de terminal) avec le compilateur C# fourni par
   Windows (.NET Framework 4.8) : rien à installer. Crée aussi le raccourci « Vente Web - Atelier » sur le Bureau.
-  Lancé par « Ouvrir l'atelier.vbs » (racine du dépôt) quand l'atelier n'est pas encore construit.
+  Lancé par « Ouvrir l'atelier.vbs » (racine du dépôt) quand l'atelier n'est pas encore construit ou que son code a changé.
   -Ouvrir : ouvre l'atelier à la fin (et montre l'erreur dans une fenêtre si la construction échoue).
 #>
 param([switch]$Ouvrir)
@@ -32,7 +32,8 @@ try {
 
   $shell = New-Object -ComObject WScript.Shell
   $lien = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Vente Web - Atelier.lnk'))
-  $lien.TargetPath = $exe
+  # Le raccourci passe par le .vbs, qui reconstruit l'atelier quand son code a changé.
+  $lien.TargetPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\Ouvrir l''atelier.vbs'))
   $lien.WorkingDirectory = $PSScriptRoot
   $lien.IconLocation = "$exe,0"
   $lien.Description = "Outils du concepteur de Vente Web, sans fenêtre de terminal"

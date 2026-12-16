@@ -68,7 +68,7 @@ namespace VenteWebAtelier
             {
                 // Une fusion arrêtée en route (même fichier modifié des deux côtés) est annulée : le PC reste comme avant.
                 if (!reussi && File.Exists(Path.Combine(Depot.Racine, @".git\MERGE_HEAD")))
-                    Depot.Lire(Depot.Git("merge --abort"));
+                    Execution.Lire(Depot.Git("merge --abort"));
             });
         }
 

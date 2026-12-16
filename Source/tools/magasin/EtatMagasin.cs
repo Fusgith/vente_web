@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace VenteWebAtelier
+{
+    // Ce que la fenêtre relit régulièrement sur ce PC.
+    internal sealed class EtatMagasin
+    {
+        public const string AdresseApi = "http://127.0.0.1:3000/healthz";
+        public bool Installe;                // le service de l'application existe sur ce PC
+        public string VersionInstallee;      // null : installée avant cette fenêtre, ou pas installée
+        public bool EnMarche;
+        public bool AdminCree;               // le premier compte admin existe : l'installation ne le demande plus
+        public bool Coffre;                  // le magasin a un coffre OVH
+        public string Adresse = "";          // https://… des tablettes
+        public string AdresseCertificat;     // réseau local sans domaine : page où chaque appareil prend le certificat
+        public DateTime? DerniereSauvegarde;
+        public List<FichierSauvegarde> Sauvegardes;
+
+        public static EtatMagasin Lire()
+        {
+            EtatMagasin e = new EtatMagasin();
+            Dictionary<string, string> parametres = Serveur.Parametres();
+            string[] installation = Serveur.Installation();
+            string domaine = Serveur.Valeur(parametres, "APP_DOMAIN"), ip = Serveur.Valeur(parametres, "LAN_IP");
+            e.Installe = Serveur.Etat(Serveur.Api).HasValue;
+            e.VersionInstallee = e.Installe && installation != null && installation.Length > 0 ? installation[0] : null;
+            e.EnMarche = e.Installe && Execution.Repond(AdresseApi) && Serveur.ServicesArretes().Count == 0;
+            e.AdminCree = File.Exists(Path.Combine(Serveur.Donnees, @"services\premier-admin.ok"));
+            e.Coffre = Serveur.Valeur(parametres, "BACKUP_S3_BUCKET").Length > 0;
+            if (domaine.Length + ip.Length > 0) e.Adresse = "https://" + (domaine.Length > 0 ? domaine : ip);
+            if (domaine.Length == 0 && ip.Length > 0) e.AdresseCertificat = "http://" + ip;
+            e.DerniereSauvegarde = Serveur.DerniereSauvegarde();
+            e.Sauvegardes = FichierSauvegarde.Lister(Serveur.Valeur(parametres, "BACKUP_DISK"));
+            return e;
+        }
+    }
+
+    // Une sauvegarde de la base, proposée à la restauration.
+    internal sealed class FichierSauvegarde
+    {
+        public readonly string Chemin;
+        private readonly DateTime date;
+        private readonly string texte;
+
+        public FichierSauvegarde(FileInfo fichier, string lieu)
+        {
+            Chemin = fichier.FullName;
+            date = fichier.LastWriteTime;
+            string genre = fichier.Name.StartsWith("avant-mise-a-jour") ? "avant une mise à jour"
+                : fichier.Name.StartsWith("avant-restauration") ? "avant une restauration" : "automatique";
+            texte = date.ToString("dd/MM/yyyy à HH:mm") + " — " + genre + ", " + lieu + " (" +
+                (fichier.Length / 1048576.0).ToString("0.0") + " Mo)";
+        }
+
+        public override string ToString()
+        {
+            return texte;
+        }
+
+        // Les 30 plus récentes de ce PC et du disque externe.
+        public static List<FichierSauvegarde> Lister(string disque)
+        {
+            List<FichierSauvegarde> liste = new List<FichierSauvegarde>();
+            Ajouter(liste, Serveur.Sauvegardes, "sur ce PC");
+            if (disque.Length > 0) Ajouter(liste, Path.Combine(disque, "sauvegardes"), "disque externe");
+            liste.Sort(delegate(FichierSauvegarde a, FichierSauvegarde b) { return b.date.CompareTo(a.date); });
+            if (liste.Count > 30) liste.RemoveRange(30, liste.Count - 30);
+            return liste;
+        }
+
+        private static void Ajouter(List<FichierSauvegarde> liste, string dossier, string lieu)
+        {
+            try
+            {
+                foreach (FileInfo fichier in new DirectoryInfo(dossier).GetFiles("*.dump")) liste.Add(new FichierSauvegarde(fichier, lieu));
+            }
+            catch (IOException) { }                     // dossier absent ou disque débranché
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+}

@@ -1,5 +1,5 @@
 // The distribution tool (T-102): builds a shop's package and makes its trial keys from a page in
-// the browser, so that the vendor never types a command. Started by `Outil de distribution.cmd`.
+// the browser, so that the vendor never types a command. Opened from the atelier (tools/atelier).
 // It listens on 127.0.0.1 only and every call carries this run's token (another site cannot
 // drive it). What it keeps — the shops' parameters and logos — stays in Dist/.outil/ (never
 // versioned: it holds secrets).

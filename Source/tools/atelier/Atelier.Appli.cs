@@ -48,7 +48,7 @@ namespace VenteWebAtelier
         {
             try
             {
-                Process p = Depot.Demarrer(Depot.Node("scripts/demarrer.mjs"), RecevoirAppli);
+                Process p = Execution.Demarrer(Depot.Node("scripts/demarrer.mjs"), RecevoirAppli);
                 dev = p;
                 p.Exited += delegate { SurFil(delegate { AppliTerminee(p); }); };
                 if (p.HasExited) AppliTerminee(p);
@@ -70,7 +70,7 @@ namespace VenteWebAtelier
             Annoncer("Arrêt de Vente Web…", Ton.Info);
             if (p != null)
             {
-                Task.Run(delegate { Depot.ArreterArbre(p); Depot.ArreterPorts(3000, 5173); });
+                Task.Run(delegate { Execution.ArreterArbre(p); Depot.ArreterPorts(3000, 5173); });
                 return;
             }
             // Lancé ailleurs : seuls les programmes node des ports 3000 et 5173 sont arrêtés.
@@ -78,8 +78,7 @@ namespace VenteWebAtelier
             {
                 arretDemande = false;
                 if (IsDisposed) return;
-                Annoncer(!t.IsFaulted && t.Result > 0 ? "Vente Web arrêté. Si la fenêtre noire « Lancer Vente Web » est " +
-                    "encore ouverte, fermez-la." : "Rien à arrêter.", Ton.Ok);
+                Annoncer(!t.IsFaulted && t.Result > 0 ? "Vente Web arrêté." : "Rien à arrêter.", Ton.Ok);
                 Rafraichir();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -89,7 +88,7 @@ namespace VenteWebAtelier
         {
             Process p = dev;
             dev = null;
-            if (p != null) Depot.ArreterArbre(p);
+            if (p != null) Execution.ArreterArbre(p);
         }
 
         private void AppliTerminee(Process p)
@@ -111,12 +110,12 @@ namespace VenteWebAtelier
         // Lignes du démarrage : toutes dans les détails (sans secret) ; « ▶ », « ✔ », « ⚠ », « ✖ » aussi dans la barre.
         private void RecevoirAppli(string ligne)
         {
-            string propre = Depot.Masquer(ligne);
+            string propre = Execution.Masquer(ligne);
             SurFil(delegate
             {
                 Journaliser("appli | " + propre);
                 string couleur, texte;
-                if (!Depot.Decouper(propre, out couleur, out texte) || occupe) return;
+                if (!Execution.Decouper(propre, out couleur, out texte) || occupe) return;
                 // Consigne de la fenêtre « Lancer Vente Web » : ici, c'est « Arrêter l'application » qui arrête tout.
                 texte = texte.Replace(" Fermez cette fenêtre pour tout arrêter.", "").Trim();
                 if (texte.Length == 0) return;

@@ -1,23 +1,19 @@
 # Restores the database from a backup (T-081, CDC technique §2.3): a dump of this server or of
 # the external disk, or the newest one of the OVH vault; then the issued files missing here.
-# Launched by "Restaurer.cmd", as administrator; on a new server, right after
-# "Installer ou mettre a jour.cmd". The base replaced is dumped first (avant-restauration-*).
+# Launched without a console by the shop window (tools/magasin, ADR-0011), as administrator, once
+# the user confirmed; on a new server, right after the installation. VW_SAUVEGARDE: the path of
+# the dump, or OVH; VW_ENVELOPPE: the vault password of the sealed envelope (empty: this server's
+# own). The base replaced is dumped first (avant-restauration-*).
+#Requires -RunAsAdministrator
 $ErrorActionPreference = 'Stop'
-
-$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-  Start-Process powershell.exe -Verb RunAs -ArgumentList @(
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
-  exit
-}
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 
 $Task = 'VenteWeb-Sauvegarde'
+# "::Colour::text" is a message shown by the shop window; any other line goes to its details.
+function Say($color, $text) { Write-Host "::${color}::$text" }
 trap {
-  Write-Host ''
-  Write-Host "Échec : $_" -ForegroundColor Red
-  Write-Host 'Corrigez la cause, puis relancez ce script.' -ForegroundColor Red
+  Say Red "Échec : $_. Corrigez la cause, puis recommencez."
   Enable-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue | Out-Null
-  Read-Host 'Appuyez sur Entrée pour fermer'
   exit 1
 }
 
@@ -29,7 +25,7 @@ $EnvFile = Join-Path $Data '.env'
 $Backup = Join-Path $PSScriptRoot 'sauvegarde.mjs'
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 
-function Step($text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
+function Step($text) { Say Cyan $text }
 
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what (code $LASTEXITCODE)" } }
 
@@ -42,27 +38,16 @@ function Read-EnvFile($path) {
 }
 
 if (-not (Test-Path $EnvFile)) {
-  throw "Serveur non installé : lancez d'abord « Installer ou mettre a jour.cmd »."
+  throw "serveur non installé : installez d'abord l'application"
 }
 $values = Read-EnvFile $EnvFile
 
-Write-Host 'Restauration de la base' -ForegroundColor Green
-Write-Host 'Tout ce qui a été enregistré après la sauvegarde choisie sera perdu.' -ForegroundColor Yellow
-Write-Host ''
-$folders = @(Join-Path $Data 'sauvegardes')
-if ($values['BACKUP_DISK']) { $folders += Join-Path $values['BACKUP_DISK'] 'sauvegardes' }
-$dumps = @(@(foreach ($folder in $folders) {
-      if (Test-Path $folder) { Get-ChildItem $folder -Recurse -File -Filter '*.dump' }
-    }) | Sort-Object LastWriteTime -Descending | Select-Object -First 15)
-for ($i = 0; $i -lt $dumps.Count; $i++) {
-  Write-Host ('{0,3}. {1:dd/MM/yyyy HH:mm}  {2}' -f ($i + 1), $dumps[$i].LastWriteTime, $dumps[$i].FullName)
-}
-$vault = [bool]$values['BACKUP_S3_BUCKET']
-if ($vault) { Write-Host '  O. la plus récente du coffre OVH (serveur neuf ou disques perdus)' }
-$choice = (Read-Host 'Numéro, O, ou chemin complet du fichier .dump').Trim().Trim('"')
+$choice = "$env:VW_SAUVEGARDE".Trim()
 $fetched = $null
-if ($vault -and $choice -eq 'O') {
-  $typed = (Read-Host "Mot de passe de l'enveloppe scellée (Entrée : celui de ce serveur)").Trim()
+if ($choice -eq 'OVH') {
+  if (-not $values['BACKUP_S3_BUCKET']) { throw "ce magasin n'a pas de coffre OVH" }
+  Step 'Récupération depuis le coffre OVH'
+  $typed = "$env:VW_ENVELOPPE".Trim()
   # Tried first through the environment, which wins over the .env; kept once it opened the vault.
   if ($typed) { $env:BACKUP_PASSPHRASE = $typed }
   $incoming = Join-Path $Data 'restauration'
@@ -73,19 +58,11 @@ if ($vault -and $choice -eq 'O') {
     $lines = [IO.File]::ReadAllLines($EnvFile) | Where-Object { $_ -notmatch '^\s*BACKUP_PASSPHRASE=' }
     [IO.File]::WriteAllText($EnvFile, ((@($lines) + "BACKUP_PASSPHRASE=$typed") -join "`n") + "`n", $Utf8)
   }
-  $file = $fetched
-} elseif ($choice -match '^\d+$' -and [int]$choice -ge 1 -and [int]$choice -le $dumps.Count) {
-  $file = $dumps[[int]$choice - 1].FullName
-} else {
-  $file = $choice
+  $choice = $fetched
 }
-if (-not $file -or -not (Test-Path $file -PathType Leaf)) { throw "Fichier introuvable : $file" }
+if (-not $choice -or -not (Test-Path -LiteralPath $choice -PathType Leaf)) { throw "fichier introuvable : $choice" }
+$file = $choice
 Write-Host "Sauvegarde choisie : $file"
-if ((Read-Host 'Tapez RESTAURER pour remplacer la base actuelle') -cne 'RESTAURER') {
-  Write-Host "Abandon : rien n'a changé."
-  Read-Host 'Appuyez sur Entrée pour fermer'
-  exit
-}
 
 Step "Arrêt de l'API et des sauvegardes automatiques"
 Disable-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue | Out-Null
@@ -119,7 +96,7 @@ if ($fetched) { Remove-Item $fetched -Force }
 Step 'Fichiers émis manquants (disque externe, coffre OVH)'
 & $Node "--env-file=$EnvFile" $Backup fichiers
 if ($LASTEXITCODE -ne 0) {
-  Write-Host 'Fichiers non récupérés : relancez ce script plus tard, la base est déjà restaurée.' -ForegroundColor Yellow
+  Say Yellow 'Fichiers non récupérés : recommencez plus tard, la base est déjà restaurée.'
 }
 
 Step 'Migrations de la base'
@@ -138,6 +115,4 @@ foreach ($attempt in 1..30) {
 if (-not $healthy) { throw "L'API ne répond pas : voir $Data\journaux\VenteWeb-API.err.log" }
 Enable-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue | Out-Null
 
-Write-Host ''
-Write-Host 'Terminé : la base est restaurée et l''application en service.' -ForegroundColor Green
-Read-Host 'Appuyez sur Entrée pour fermer'
+Say Green "Terminé : la base est restaurée et l'application en service."

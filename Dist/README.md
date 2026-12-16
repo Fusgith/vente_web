@@ -4,9 +4,9 @@ Livrables construits depuis `Source/` ; contenu reproductible, non versionné (v
 jamais modifié à la main.
 
 - `<nom-simplifié>/` — dossier Windows tout-en-un d'un magasin (ADR-0007, T-080), construit par
-  l'outil de distribution (double-clic sur `Outil de distribution.cmd`, T-102) ou par
+  l'outil de distribution (bouton de l'atelier, `Ouvrir l'atelier.vbs`, T-102) ou par
   `pnpm dist --nom "…" [--nom-court "…"] [--client <paramètres>]` depuis `Source/`.
-  Mode d'emploi pour le magasin : `LISEZ-MOI.txt` dans ce dossier.
+  Au magasin : double-clic sur `Gestion du magasin.exe` (ADR-0011) ; mode d'emploi : `LISEZ-MOI.txt`.
   Avec `--client` (modèle : `Source/infra/windows/client.env.example`), il contient les secrets
   du magasin : à transporter tel quel, jamais à partager.
 - `.telechargements/` — programmes tiers (Node.js, PostgreSQL, Caddy, WinSW, WireGuard), téléchargés

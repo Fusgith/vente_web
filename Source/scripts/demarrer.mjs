@@ -1,6 +1,6 @@
 // Starts the whole development environment in one go: Docker, the dev database, its tables and
 // demo data, then the API and the PWA, and opens the browser.
-// From Source/: pnpm demarrer — or a double-click on « Lancer Vente Web.cmd » at the repository root.
+// From Source/: pnpm demarrer — or the « Démarrer » button of the atelier (tools/atelier, T-103).
 // Messages are in French: the shop's owner runs it, not only developers.
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';

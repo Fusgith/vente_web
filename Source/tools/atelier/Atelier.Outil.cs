@@ -23,9 +23,9 @@ namespace VenteWebAtelier
             Annoncer("Ouverture de l'outil de distribution dans le navigateur…", Ton.Info);
             try
             {
-                Process p = Depot.Demarrer(Depot.Node("scripts/outil.mjs"), delegate(string ligne)
+                Process p = Execution.Demarrer(Depot.Node("scripts/outil.mjs"), delegate(string ligne)
                 {
-                    string propre = Depot.Masquer(ligne);
+                    string propre = Execution.Masquer(ligne);
                     SurFil(delegate
                     {
                         Journaliser("outil | " + propre);
@@ -68,7 +68,7 @@ namespace VenteWebAtelier
         {
             Process p = outil;
             outil = null;
-            if (p != null) Depot.ArreterArbre(p);
+            if (p != null) Execution.ArreterArbre(p);
         }
     }
 }

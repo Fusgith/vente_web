@@ -72,7 +72,7 @@ namespace VenteWebAtelier
         private static List<CompteTest> LireComptes(out int appairages)
         {
             appairages = 0;
-            string sortie = Depot.Lire(Depot.Docker("exec " + Depot.Conteneur + " sh -c \"psql -U \\\"$POSTGRES_USER\\\" -d " +
+            string sortie = Execution.Lire(Depot.Docker("exec " + Depot.Conteneur + " sh -c \"psql -U \\\"$POSTGRES_USER\\\" -d " +
                 "\\\"$POSTGRES_DB\\\" -AtF '|' -c \\\"" + Requete + "\\\"\""));
             if (sortie == null) return null;
             List<CompteTest> comptes = new List<CompteTest>();

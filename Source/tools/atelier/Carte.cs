@@ -123,7 +123,10 @@ namespace VenteWebAtelier
             entete.MaximumSize = limite;
             Contenu.MaximumSize = limite;
             Boutons.MaximumSize = limite;
-            foreach (Control enfant in Contenu.Controls) enfant.MaximumSize = limite;
+            Contenu.MinimumSize = limite;   // sinon la rangée de boutons, quand elle est la plus large, compte pour deux lignes
+            // Une liste déroulante limitée en largeur compte pour zéro en hauteur : le champ suivant passerait dessus.
+            foreach (Control enfant in Contenu.Controls)
+                if (!(enfant is ComboBox)) enfant.MaximumSize = limite;
         }
 
         protected override void OnPaintBackground(PaintEventArgs e)

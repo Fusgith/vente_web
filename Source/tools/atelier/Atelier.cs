@@ -5,7 +5,7 @@ namespace VenteWebAtelier
 {
     // « Vente Web — Atelier » : un tableau de bord (essayer l'application, préparer la version d'un client, GitHub),
     // puis les étapes de la tâche choisie, sans terminal. Cadre, cartes et tuiles repris de l'atelier de Process.
-    internal sealed partial class Atelier : Cadre
+    internal sealed partial class Atelier : FenetreActions
     {
         private readonly Timer minuteur = new Timer();
         private Control[] accueil, pageActive;
@@ -59,27 +59,17 @@ namespace VenteWebAtelier
             empreinteComptes = null;
             Appliquer();
             Rafraichir();
+            VerifierProgrammes();
             minuteur.Start();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (occupe && e.CloseReason == CloseReason.UserClosing)
-            {
-                DialogResult choix = MessageBox.Show(this, "Une opération est en cours : " + enCours.ToLowerInvariant() +
-                    ".\n\nFermer quand même ? Elle sera interrompue.", Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2);
-                if (choix != DialogResult.Yes)
-                {
-                    e.Cancel = true;
-                    return;
-                }
-                Depot.Interrompre();
-            }
+            base.OnFormClosing(e);
+            if (e.Cancel) return;
             minuteur.Stop();
             ArreterAppliSilencieusement();
             ArreterOutil();
-            base.OnFormClosing(e);
         }
     }
 }

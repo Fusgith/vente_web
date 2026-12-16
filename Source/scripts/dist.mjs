@@ -3,7 +3,7 @@
 //   pnpm dist --nom "Épicerie Rasoa" --nom-court "Rasoa" [--client <paramètres du magasin>]
 //     [--logo-app <dossier avec icon-192.png et icon-512.png>] [--logo-client <fichier PNG>]
 // Without --client the folder updates an installed server; with it, it also installs a new one.
-// The distribution tool (`Outil de distribution.cmd`, scripts/outil.mjs, T-102) fills these in.
+// The distribution tool (scripts/outil.mjs, T-102), opened from the atelier, fills these in.
 // Messages are in French: this command is run by the shop's integrator, not only by developers.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -14,6 +14,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -24,6 +25,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { buildShopWindow } from './fenetre-magasin.mjs';
 import { BACKUP_WARNING, vendorPublicKey } from './licence.mjs';
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -260,6 +262,24 @@ if (withRclone) {
 unzip(files.postgresql, app, ['pgsql/bin', 'pgsql/lib', 'pgsql/share']);
 rmSync(unpacked, { recursive: true, force: true });
 
+// PostgreSQL and the password module need Microsoft's Visual C++ runtime, absent from a clean
+// Windows: carried beside each of them (ADR-0011), so that the shop has nothing to install.
+const addons = readdirSync(join(app, 'api'), { recursive: true })
+  .filter((file) => file.endsWith('.node'))
+  .map((file) => dirname(join(app, 'api', file)));
+for (const library of ['vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll']) {
+  const installed = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', library);
+  if (!existsSync(installed)) {
+    stop([
+      `Il manque ${library} sur ce PC : le dossier du magasin doit l’emporter.`,
+      'Installer « Visual C++ Redistributable x64 » : https://aka.ms/vs/17/release/vc_redist.x64.exe',
+    ]);
+  }
+  for (const folder of new Set([join(app, 'pgsql', 'bin'), ...addons])) {
+    copyFileSync(installed, join(folder, library));
+  }
+}
+
 cpSync(join(windows, 'caddy'), join(app, 'caddy'), { recursive: true });
 copyFileSync(files.caddy, join(app, 'caddy', 'caddy.exe'));
 copyFileSync(files.winsw, join(app, 'winsw.exe'));
@@ -270,18 +290,13 @@ for (const script of ['secrets.mjs', 'dns-local.mjs', 'sauvegarde.mjs']) {
   copyFileSync(join(windows, script), join(app, 'scripts', script));
 }
 // Windows PowerShell 5.1 reads a script without BOM as ANSI: the French messages need one.
-for (const script of ['installer.ps1', 'sauvegarder.ps1', 'restaurer.ps1']) {
+for (const script of ['installer.ps1', 'services.ps1', 'sauvegarder.ps1', 'restaurer.ps1']) {
   const text = readFileSync(join(windows, script), 'utf8').replace(/\r?\n/g, '\r\n');
   writeFileSync(join(app, 'scripts', script), `\uFEFF${text}`);
 }
-for (const file of [
-  'Installer ou mettre a jour.cmd',
-  'Sauvegarder.cmd',
-  'Restaurer.cmd',
-  'LISEZ-MOI.txt',
-]) {
-  copyFileSync(join(windows, file), join(target, file));
-}
+copyFileSync(join(windows, 'LISEZ-MOI.txt'), join(target, 'LISEZ-MOI.txt'));
+cpSync(resolve(source, '..', 'Docs', 'manuel'), join(app, 'manuel'), { recursive: true });
+buildShopWindow(join(target, 'Gestion du magasin.exe'));
 
 // The server reads the same name as APP_NAME (TOTP issuer).
 writeFileSync(join(app, 'nom.json'), `${JSON.stringify({ name, shortName }, null, 2)}\n`);
@@ -296,6 +311,6 @@ if (client !== undefined) copyFileSync(client, join(app, 'installation.env'));
 console.log(`Prêt : ${relative(resolve(source, '..'), target)}${sep} (version ${version})`);
 console.log(
   client === undefined
-    ? '  Mise à jour d’un serveur installé : copier le dossier, double-clic sur « Installer ou mettre a jour.cmd ».'
+    ? '  Mise à jour d’un serveur installé : copier le dossier, double-clic sur « Gestion du magasin.exe ».'
     : '  Contient les secrets du magasin : à transporter tel quel, jamais à partager.',
 );

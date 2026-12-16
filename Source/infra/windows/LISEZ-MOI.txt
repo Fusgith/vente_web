@@ -1,44 +1,60 @@
 Serveur du magasin : installation et mise à jour
-(Windows 10 ou 11, 64 bits ; dossier construit par l'outil de distribution, T-080)
+(Windows 10 ou 11, 64 bits)
+
+Tout se fait dans une seule fenêtre : double-clic sur « Gestion du magasin.exe ».
+Rien à télécharger ni à installer avant : les programmes sont dans ce dossier. À chaque
+ouverture, la fenêtre vérifie ce PC ; s'il manque quelque chose, elle dit quoi faire et
+donne le bouton vers la bonne page.
 
 Première installation
-1. Sur la box : donner au serveur une adresse fixe (celle du paramètre LAN_IP).
-2. Copier ce dossier sur le serveur, par exemple C:\VenteWeb (pas sur le Bureau).
-3. Double-clic sur « Installer ou mettre a jour.cmd », accepter la demande d'administrateur.
-4. À la fin : choisir l'identifiant et le nom du premier admin ; noter le mot de passe
-   provisoire affiché (il ne sera plus montré).
-5. Avec un nom de domaine : sur la box, DHCP, serveur DNS = l'adresse du serveur. Les
-   tablettes ouvrent alors l'adresse affichée à la fin de l'installation (https://...).
-   Sans nom de domaine (réseau du magasin seulement) : sur chaque tablette, téléphone ou PC,
-   une seule fois, ouvrir http://<adresse du serveur> et suivre la page (installer le
-   certificat du magasin), puis « Ouvrir l'application » (https://<adresse du serveur>).
-6. Activation : l'application s'ouvre sur « Activation » et montre le code du serveur.
+1. Sur la box : donner à ce PC une adresse fixe (celle prévue pour le serveur du magasin).
+2. Copier ce dossier sur ce PC, par exemple C:\VenteWeb (pas sur le Bureau, ni sur la clé USB).
+3. Double-clic sur « Gestion du magasin.exe ». Windows demande l'autorisation
+   d'administrateur et écrit « Éditeur inconnu » : répondre Oui.
+4. « Installer ou mettre à jour » : choisir l'identifiant et le nom du premier
+   administrateur, puis « Installer ».
+5. Noter le mot de passe provisoire affiché à la fin : il n'est montré qu'une fois.
+   Un raccourci « Gestion du magasin » est posé sur le Bureau.
+6. Sur les tablettes, les téléphones et les autres PC :
+   - sans nom de domaine (réseau du magasin seulement) : une seule fois par appareil, ouvrir
+     http://<adresse du serveur> et suivre la page (installer le certificat du magasin), puis
+     « Ouvrir l'application » (https://<adresse du serveur>) ;
+   - avec un nom de domaine : sur la box, DHCP, serveur DNS = l'adresse du serveur. Les
+     appareils ouvrent alors l'adresse affichée dans la fenêtre (https://...).
+7. Activation : l'application s'ouvre sur « Activation » et montre le code du serveur.
    L'envoyer au vendeur, puis coller la clé reçue. Un autre PC serveur demande une autre clé.
+
+Tous les jours
+- L'application démarre toute seule avec ce PC : le laisser allumé pendant les ventes.
+- « Ouvrir ou arrêter l'application » : l'ouvrir ici, l'arrêter, la redémarrer, retrouver
+  l'adresse à taper sur les tablettes.
 
 Mise à jour
 1. Copier le nouveau dossier à côté de l'ancien (exemple : C:\VenteWeb-2).
-2. Double-clic sur son « Installer ou mettre a jour.cmd ». La base est sauvegardée avant
-   toute modification (C:\ProgramData\VenteWeb\sauvegardes).
+2. Double-clic sur son « Gestion du magasin.exe », puis « Installer ou mettre à jour ».
+   La base est sauvegardée avant toute modification.
 3. Quand tout marche, supprimer l'ancien dossier.
 
 Les données ne sont jamais dans ce dossier : C:\ProgramData\VenteWeb (base, factures,
 sauvegardes, certificats, journaux, paramètres et secrets).
 
-En cas d'échec : le message dit quelle étape a échoué ; les journaux sont dans
-C:\ProgramData\VenteWeb\journaux. Relancer le script après correction ne casse rien.
+En cas d'échec : la fenêtre dit quelle étape a échoué ; les journaux sont dans
+C:\ProgramData\VenteWeb\journaux. Relancer après correction ne casse rien.
 
 Sauvegardes
 - Automatiques toutes les 15 minutes : sur ce PC (C:\ProgramData\VenteWeb\sauvegardes), sur
   le disque externe s'il est branché et, si le magasin a un coffre OVH, chiffrées dans ce
   coffre quand Internet répond.
   Journal : C:\ProgramData\VenteWeb\journaux\sauvegarde.log
-- « Sauvegarder.cmd » : une sauvegarde tout de suite (avant une manipulation risquée).
+- « Sauvegarder et restaurer », puis « Sauvegarder maintenant » : une sauvegarde tout de suite
+  (avant une manipulation risquée).
 - Avec un coffre OVH : le mot de passe des sauvegardes chiffrées, affiché à l'installation,
   se garde sur une enveloppe scellée hors du magasin ; sans lui, le coffre est illisible.
 
 Restauration
-- « Restaurer.cmd » : choisir une sauvegarde de la liste (ou O : la plus récente du coffre
-  OVH), puis taper RESTAURER. La base actuelle est d'abord sauvegardée (avant-restauration-*).
-- Serveur perdu : sur un PC neuf avec la même adresse fixe, copier ce dossier,
-  « Installer ou mettre a jour.cmd », puis « Restaurer.cmd », choix O, mot de passe de
-  l'enveloppe. Les tablettes retrouvent l'application à la même adresse.
+- « Sauvegarder et restaurer » : choisir une sauvegarde de la liste, taper RESTAURER, puis
+  « Restaurer ». La base actuelle est d'abord sauvegardée (avant-restauration-*).
+- Serveur perdu : sur un PC neuf avec la même adresse fixe, copier ce dossier, installer, puis
+  restaurer la sauvegarde du disque externe (« Choisir un autre fichier… ») ou la plus récente
+  du coffre OVH avec le mot de passe de l'enveloppe. Les appareils retrouvent l'application à la
+  même adresse ; l'activation demande une nouvelle clé.

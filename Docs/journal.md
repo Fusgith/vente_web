@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 16/12/2026 — T-104 : « Gestion du magasin.exe », plus aucun .cmd — agent : Claude Code (Opus 5.5)
+
+**Fait** : le dossier livré au client s’ouvre par `Gestion du magasin.exe` (`Source/tools/magasin`, compilé pendant `pnpm dist`) : ouvrir et arrêter l’application, installer ou mettre à jour, vérifier le PC, sauvegarder, restaurer, guide. Les cinq `.cmd` du projet sont supprimés ; les scripts PowerShell tournent derrière la fenêtre. À chaque ouverture, la fenêtre vérifie Windows, les programmes fournis, la place, les ports, l’adresse, le disque externe, les services et la dernière sauvegarde. **Défaut trouvé** : PostgreSQL et le module des mots de passe demandent la bibliothèque Visual C++ de Microsoft, qui n’était pas dans le dossier ; sur un Windows neuf, l’installation aurait échoué. Elle est maintenant livrée avec eux. L’atelier vérifie à l’ouverture Node.js, Docker Desktop, Git et pnpm, avec la page de téléchargement de celui qui manque, et se reconstruit quand son code a changé.
+
+**Vérifié** : les deux fenêtres compilent ; chaque page de la fenêtre du magasin ouverte sur une copie d’un dossier client (photos) ; Node.js, PostgreSQL et Caddy du dossier démarrent ; le module des mots de passe prend bien la bibliothèque livrée ; scripts PowerShell lus sans erreur.
+
+**Reste** : jamais essayé : une installation réelle, une sauvegarde et une restauration depuis la fenêtre, une construction complète par `pnpm dist`. À faire sur un PC neuf avec une tablette. Les dossiers `Dist/epicerie-essai` et `Dist/epicerie-rasoa-fils` sont d’anciennes versions (avec `.cmd`) : à supprimer, puis à reconstruire. Logo de l’application (T-010c).
+
+**Décisions** : ADR-0011 (fenêtre `.exe` en C#, compilateur de Windows, aucune dépendance ajoutée ; `.exe` non signé, donc « Éditeur inconnu » à la première ouverture).
+
 ## 07/12/2026 — Nettoyage des fichiers inutiles — agent : Claude Code (Opus 5.5)
 
 **Fait** : copie du manuel à la racine (`index.html`, `captures/`, déposée sur GitHub le 26/10/2026) retirée, identique à `Docs/manuel/` ; branche locale `claude/wonderful-ramanujan-76d354`, déjà fusionnée, supprimée ; `graphify-out/` ignoré par git.

@@ -20,7 +20,7 @@ namespace VenteWebAtelier
         private EtatAtelier etat;          // null tant que la première lecture n'est pas finie
         private bool lecture;
 
-        private void Rafraichir()
+        protected override void Rafraichir()
         {
             if (lecture) return;
             lecture = true;
@@ -38,18 +38,18 @@ namespace VenteWebAtelier
         {
             EtatAtelier e = new EtatAtelier();
             // La PWA (Vite) et l'API : l'une sans l'autre, la connexion échoue.
-            e.AppliRepond = Depot.Repond(Depot.AdresseAppli) && Depot.Repond(Depot.AdresseApi);
+            e.AppliRepond = Execution.Repond(Depot.AdresseAppli) && Execution.Repond(Depot.AdresseApi);
             int nombre;
-            string compte = Depot.Lire(Depot.Git("rev-list --count origin/main..HEAD"));
+            string compte = Execution.Lire(Depot.Git("rev-list --count origin/main..HEAD"));
             if (compte != null && int.TryParse(compte.Trim(), out nombre)) e.Commits = nombre;
-            string statut = Depot.Lire(Depot.Git("status --porcelain"));
+            string statut = Execution.Lire(Depot.Git("status --porcelain"));
             if (statut != null) e.Modifies = statut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Length;
             e.Comptes = LireComptes(out e.Appairages);
             return e;
         }
 
         // Met à jour l'accueil et toutes les pages, affichées ou non : le retour à une page la montre déjà à jour.
-        private void Appliquer()
+        protected override void Appliquer()
         {
             EtatAtelier e = etat ?? new EtatAtelier();
             bool connu = etat != null;

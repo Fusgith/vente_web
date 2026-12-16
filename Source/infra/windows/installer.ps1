@@ -1,21 +1,16 @@
 # Installs or updates the shop server from this folder (T-080, ADR-0007); the same script for
-# both, run again at will. Launched by "Installer.cmd" or "Mettre a jour.cmd", as administrator.
+# both, run again at will. Launched without a console by the shop window (tools/magasin,
+# ADR-0011), as administrator; VW_ADMIN_ID and VW_ADMIN_NAME: the first admin account.
 # Data stay outside the application folder, in C:\ProgramData\VenteWeb: database, issued
 # files, backups, certificates, logs and the .env of secrets.
+#Requires -RunAsAdministrator
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 
-$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-  Start-Process powershell.exe -Verb RunAs -ArgumentList @(
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
-  exit
-}
-
+# "::Colour::text" is a message shown by the shop window; any other line goes to its details.
+function Say($color, $text) { Write-Host "::${color}::$text" }
 trap {
-  Write-Host ''
-  Write-Host "Échec : $_" -ForegroundColor Red
-  Write-Host "Rien n'est perdu : corrigez la cause, puis relancez ce script." -ForegroundColor Red
-  Read-Host 'Appuyez sur Entrée pour fermer'
+  Say Red "Échec : $_. Rien n'est perdu : corrigez la cause, puis recommencez."
   exit 1
 }
 
@@ -29,7 +24,7 @@ $Utf8 = New-Object System.Text.UTF8Encoding $false
 $AppName = (Get-Content (Join-Path $App 'nom.json') -Raw -Encoding UTF8 | ConvertFrom-Json).name
 $Version = (Get-Content (Join-Path $App 'version.txt') -Raw).Trim()
 
-function Step($text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
+function Step($text) { Say Cyan $text }
 
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what (code $LASTEXITCODE)" } }
 
@@ -78,7 +73,7 @@ function Install-AppService($id, $title, $exe, $arguments, $depend) {
   }
 }
 
-Write-Host "$AppName — installation ou mise à jour (version $Version)" -ForegroundColor Green
+Write-Host "$AppName — installation ou mise à jour (version $Version)"
 Write-Host "Application : $App"
 Write-Host "Données     : $Data"
 
@@ -141,9 +136,8 @@ if ($newVaultKey) {
 Write-EnvFile $EnvFile $values
 if (Test-Path $client) { Remove-Item $client -Force }
 if ($newVaultKey) {
-  Write-Host "Mot de passe des sauvegardes chiffrées : $($values['BACKUP_PASSPHRASE'])" -ForegroundColor Yellow
-  Write-Host "Notez-le sur l'enveloppe scellée gardée hors du magasin : sans lui, le coffre OVH est illisible." -ForegroundColor Yellow
-  Read-Host 'Une fois noté, appuyez sur Entrée' | Out-Null
+  # Shown by the window only, never in its details nor in a log.
+  Write-Host "::Secret-coffre::$($values['BACKUP_PASSPHRASE'])"
 }
 $remote = -not $local -and [bool]$values['WG_PRIVATE_KEY']
 # rclone serves the vault only (T-081): kept in the data folder, so an update without it keeps it.
@@ -302,23 +296,33 @@ Register-ScheduledTask -TaskName $backupTask -Action $action -Trigger $trigger -
 Start-ScheduledTask -TaskName $backupTask
 Write-Host "Toutes les 15 minutes ; journal : $Data\journaux\sauvegarde.log"
 if (-not $values['BACKUP_S3_BUCKET']) {
-  Write-Host 'Sauvegardes sur ce PC et le disque externe (pas de coffre OVH).' -ForegroundColor Yellow
+  Write-Host 'Sauvegardes sur ce PC et le disque externe (pas de coffre OVH).'
 }
 
 $adminDone = Join-Path $Services 'premier-admin.ok'
 if (-not (Test-Path $adminDone)) {
   Step 'Premier compte admin'
-  $username = Read-Host 'Identifiant (sans espace, ex. admin)'
-  $fullName = Read-Host 'Nom complet'
-  & $Node "--env-file=$EnvFile" (Join-Path $App 'api\dist\cli\admin-bootstrap.js') `
-    --identifiant $username --nom $fullName
+  $created = & $Node "--env-file=$EnvFile" (Join-Path $App 'api\dist\cli\admin-bootstrap.js') `
+    --identifiant $env:VW_ADMIN_ID --nom $env:VW_ADMIN_NAME
   Check 'Création du premier admin'
+  foreach ($line in $created) {
+    if ($line -match '^Mot de passe provisoire.* : (\S+)$') { $line = "::Secret-admin::$($Matches[1])" }
+    Write-Host $line
+  }
   New-Item -ItemType File -Path $adminDone -Force | Out-Null
-  Write-Host 'Notez ce mot de passe provisoire maintenant : il ne sera plus affiché.' -ForegroundColor Yellow
 }
 
-Write-Host ''
-Write-Host "Terminé : $AppName $Version est en service." -ForegroundColor Green
+# What is installed, and from which folder: read by the shop window.
+[IO.File]::WriteAllText((Join-Path $Data 'installation.txt'), "$Version`n$App`n", $Utf8)
+$window = Join-Path (Split-Path -Parent $App) 'Gestion du magasin.exe'
+if (Test-Path $window) {
+  $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut(
+    (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Gestion du magasin.lnk'))
+  $shortcut.TargetPath = $window
+  $shortcut.WorkingDirectory = Split-Path -Parent $App
+  $shortcut.Save()
+}
+
 Write-Host "Tablettes et PC : https://$address"
 if ($local) {
   Write-Host "Première fois sur chaque appareil : ouvrir http://$($values['LAN_IP']) et installer le certificat du magasin."
@@ -326,4 +330,4 @@ if ($local) {
 } else {
   Write-Host "La box doit donner $($values['LAN_IP']) comme DNS (DHCP) et cette adresse fixe au serveur."
 }
-Read-Host 'Appuyez sur Entrée pour fermer'
+Say Green "Terminé : $AppName $Version est en service."
