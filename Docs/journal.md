@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 17/12/2026 — T-109 : essai sur un seul PC, adresse trouvée toute seule — agent : Claude Code (Opus 5.5)
+
+**Fait** : l’outil de distribution ne demande plus l’adresse du PC serveur. L’installateur la trouve sur le PC, et chaque démarrage la reprend si la box en a donné une autre ; « Vérifier ce PC » le signale avec un bouton « Prendre la nouvelle adresse ». Sur le serveur, l’application s’ouvre à https://localhost, avec ou sans réseau : « Ouvrir sur ce PC ». Sans réseau, la fenêtre l’affiche (« Aucun réseau ») au lieu d’une adresse pour les tablettes. Tous les comptes s’ouvrent sur ce PC tant qu’aucun poste n’est déclaré (règle existante, H71). Le LISEZ-MOI a une section « Essayer sur un seul PC ».
+
+**Vérifié** : configuration Caddy acceptée par Caddy 2.11.7 avec une adresse et sans réseau (127.0.0.1) ; adresse.ps1 sur ce PC (adresse trouvée, ancienne remplacée, rien réécrit la deuxième fois) ; les trois scripts PowerShell analysés sans erreur dans leur forme livrée (BOM) ; fenêtre du magasin compilée ; lint et format des scripts de construction.
+
+**Décisions** : ADR-0014 (complète l’ADR-0009 : `LAN_IP` n’est plus un paramètre). Aucune dépendance ajoutée.
+
+**Reste** : essai réel (installation sur un PC, puis tablette) ; version Mac (T-110).
+
 ## 17/12/2026 — T-108 : protection de la version livrée — agent : Claude Code (Opus 5.5)
 
 **Fait** : toujours aucune clé. Le dossier construit est scellé : changer la date de l’essai ou un fichier de l’API verrouille l’application, et le code livré n’est plus lisible. La version illimitée se lie toute seule au premier PC serveur ; ailleurs, elle l’annonce pendant 15 jours, puis se verrouille. L’écran de verrouillage dit la raison et quoi faire. `version.txt` porte la date de construction.

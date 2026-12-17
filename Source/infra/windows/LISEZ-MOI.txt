@@ -7,7 +7,8 @@ ouverture, la fenêtre vérifie ce PC ; s'il manque quelque chose, elle dit quoi
 donne le bouton vers la bonne page.
 
 Première installation
-1. Sur la box : donner à ce PC une adresse fixe (celle prévue pour le serveur du magasin).
+1. Conseillé : sur la box, réserver à ce PC l'adresse qu'il a (elle ne changera plus). Pas
+   besoin de la connaître : l'installation la trouve, et la fenêtre l'affiche ensuite.
 2. Copier ce dossier sur ce PC, par exemple C:\VenteWeb (pas sur le Bureau, ni sur la clé USB).
 3. Double-clic sur « Gestion du magasin.exe ». Windows demande l'autorisation
    d'administrateur et écrit « Éditeur inconnu » : répondre Oui.
@@ -15,12 +16,21 @@ Première installation
    administrateur, puis « Installer ».
 5. Noter le mot de passe provisoire affiché à la fin : il n'est montré qu'une fois.
    Un raccourci « Gestion du magasin » est posé sur le Bureau.
-6. Sur les tablettes, les téléphones et les autres PC :
+6. Sur ce PC : « Ouvrir ou arrêter l'application », puis « Ouvrir sur ce PC ».
+7. Sur les tablettes, les téléphones et les autres PC :
    - sans nom de domaine (réseau du magasin seulement) : une seule fois par appareil, ouvrir
      http://<adresse du serveur> et suivre la page (installer le certificat du magasin), puis
      « Ouvrir l'application » (https://<adresse du serveur>) ;
    - avec un nom de domaine : sur la box, DHCP, serveur DNS = l'adresse du serveur. Les
      appareils ouvrent alors l'adresse affichée dans la fenêtre (https://...).
+
+Essayer sur un seul PC
+- L'application marche sur ce seul PC, même sans réseau ni box : « Ouvrir sur ce PC ».
+- Tous les comptes (commercial, caissier, magasinier, responsable, boss) s'y ouvrent tant
+  qu'aucun poste (tablette, caisse, comptoir) n'est déclaré dans l'administration.
+- Changer de compte : se déconnecter, puis se connecter avec l'autre. Deux comptes à la fois :
+  une fenêtre normale et une fenêtre privée, ou deux navigateurs (Edge et Chrome).
+- Le vrai magasin a ce PC comme serveur, et des tablettes et PC reliés à la même box.
 
 Version d'essai
 - Rien à saisir : l'essai marche dès l'installation, jusqu'à son dernier jour. L'écran de
@@ -38,6 +48,8 @@ Tous les jours
 - L'application démarre toute seule avec ce PC : le laisser allumé pendant les ventes.
 - « Ouvrir ou arrêter l'application » : l'ouvrir ici, l'arrêter, la redémarrer, retrouver
   l'adresse à taper sur les tablettes.
+- Si l'adresse de ce PC change (box changée, PC branché ailleurs), l'application prend la
+  nouvelle au démarrage ; « Vérifier ce PC » le signale et la donne aussi sans redémarrer.
 
 Mise à jour
 1. Copier le nouveau dossier à côté de l'ancien (exemple : C:\VenteWeb-2).
@@ -64,7 +76,7 @@ Sauvegardes
 Restauration
 - « Sauvegarder et restaurer » : choisir une sauvegarde de la liste, taper RESTAURER, puis
   « Restaurer ». La base actuelle est d'abord sauvegardée (avant-restauration-*).
-- Serveur perdu : sur un PC neuf avec la même adresse fixe, copier ce dossier, installer, puis
-  restaurer la sauvegarde du disque externe (« Choisir un autre fichier… ») ou la plus récente
-  du coffre OVH avec le mot de passe de l'enveloppe. Les appareils retrouvent l'application à la
-  même adresse.
+- Serveur perdu : sur un PC neuf (de préférence à la même adresse, réservée sur la box),
+  copier ce dossier, installer, puis restaurer la sauvegarde du disque externe (« Choisir un
+  autre fichier… ») ou la plus récente du coffre OVH avec le mot de passe de l'enveloppe. À la
+  même adresse, les appareils retrouvent l'application sans réglage.

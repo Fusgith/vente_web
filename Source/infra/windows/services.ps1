@@ -1,9 +1,11 @@
 # Starts or stops the application (the window's buttons, tools/magasin, ADR-0011), as administrator.
 # PostgreSQL keeps running when the application stops: the automatic backups need it.
+# "adresse": takes this PC's new LAN address while the application runs (T-109).
 #Requires -RunAsAdministrator
-param([Parameter(Mandatory)][ValidateSet('demarrer', 'arreter')][string]$Action)
+param([Parameter(Mandatory)][ValidateSet('demarrer', 'arreter', 'adresse')][string]$Action)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+. (Join-Path $PSScriptRoot 'adresse.ps1')
 
 # "::Colour::text" is a message shown by the shop window; any other line goes to its details.
 function Say($color, $text) { Write-Host "::${color}::$text" }
@@ -12,6 +14,7 @@ trap {
   exit 1
 }
 
+$EnvFile = Join-Path $env:ProgramData 'VenteWeb\.env'
 $installed = @('VenteWeb-PostgreSQL', 'VenteWeb-API', 'VenteWeb-Caddy', 'VenteWeb-DNS', 'VenteWeb-Distant' |
     Where-Object { Get-Service $_ -ErrorAction SilentlyContinue })
 if ($installed -notcontains 'VenteWeb-API') { throw "l'application n'est pas installée sur ce PC" }
@@ -24,8 +27,22 @@ if ($Action -eq 'arreter') {
   exit 0
 }
 
+# Caddy serves the LAN address and the local DNS answers it: both read it when they start.
+$moved = Update-ShopAddress $EnvFile
+$readers = @('VenteWeb-Caddy', 'VenteWeb-DNS')
+if ($Action -eq 'adresse') {
+  if ($moved) {
+    foreach ($id in $installed) { if ($readers -contains $id) { Restart-Service $id -Force } }
+  }
+  $address = ((Get-Content $EnvFile | Where-Object { $_ -match '^LAN_IP=' }) -replace '^LAN_IP=', '').Trim()
+  Say Green "Adresse du serveur : $address."
+  exit 0
+}
+
 Say Cyan "Démarrage de l'application"
-foreach ($id in $installed) { Start-Service $id }
+foreach ($id in $installed) {
+  if ($moved -and $readers -contains $id) { Restart-Service $id -Force } else { Start-Service $id }
+}
 $healthy = $false
 foreach ($attempt in 1..30) {
   try {

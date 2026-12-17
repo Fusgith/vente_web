@@ -18,6 +18,7 @@ namespace VenteWebAtelier
         public string Detail;
         public string Lien;         // page à ouvrir pour régler le problème, ou null
         public string TexteLien;
+        public bool NouvelleAdresse; // bouton « Prendre la nouvelle adresse » : services.ps1 -Action adresse (T-109)
     }
 
     // Vérification de ce PC : à l'ouverture de la fenêtre, à la demande et après une installation.
@@ -30,7 +31,7 @@ namespace VenteWebAtelier
         {
             @"node\node.exe", @"pgsql\bin\initdb.exe", @"pgsql\bin\postgres.exe", @"pgsql\bin\psql.exe", @"pgsql\bin\pg_dump.exe",
             @"pgsql\bin\pg_restore.exe", @"caddy\caddy.exe", "winsw.exe", @"api\dist\index.js", @"web\index.html",
-            @"scripts\installer.ps1", @"scripts\services.ps1", @"scripts\sauvegarder.ps1", @"scripts\restaurer.ps1"
+            @"scripts\installer.ps1", @"scripts\services.ps1", @"scripts\adresse.ps1", @"scripts\sauvegarder.ps1", @"scripts\restaurer.ps1"
         };
 
         [DllImport("kernel32.dll")]
@@ -49,7 +50,7 @@ namespace VenteWebAtelier
             liste.Add(Parametres(parametres));
             liste.Add(Place());
             liste.Add(Ports(Serveur.Valeur(parametres, "APP_DOMAIN").Length > 0, Serveur.Valeur(parametres, "LAN_IP")));
-            if (Serveur.Valeur(parametres, "LAN_IP").Length > 0) liste.Add(Adresse(Serveur.Valeur(parametres, "LAN_IP")));
+            if (installe) liste.Add(Adresse(Serveur.Valeur(parametres, "LAN_IP"), Serveur.Valeur(parametres, "APP_DOMAIN").Length > 0));
             string disque = Serveur.Valeur(parametres, "BACKUP_DISK");
             if (disque.Length > 0) liste.Add(Disque(disque));
             if (installe) liste.Add(Services());
@@ -169,7 +170,8 @@ namespace VenteWebAtelier
 
         private static Controle Parametres(Dictionary<string, string> parametres)
         {
-            List<string> cles = new List<string>(new[] { "LAN_IP" });
+            // LAN_IP n'en est plus : l'installation la trouve sur ce PC (T-109).
+            List<string> cles = new List<string>();
             if (Serveur.Valeur(parametres, "APP_DOMAIN").Length > 0)
                 cles.AddRange(new[] { "OVH_APPLICATION_KEY", "OVH_APPLICATION_SECRET", "OVH_CONSUMER_KEY" });
             cles.RemoveAll(delegate(string cle) { return Serveur.Valeur(parametres, cle).Length > 0; });
@@ -228,19 +230,32 @@ namespace VenteWebAtelier
             catch (ArgumentException) { return "un programme inconnu"; }
         }
 
-        private static Controle Adresse(string attendue)
+        // L'adresse que l'application sert, comparée à celles de ce PC (mêmes cartes que scripts/adresse.ps1).
+        // 127.0.0.1 : installée sans réseau, elle s'ouvre sur ce PC seulement.
+        private static Controle Adresse(string attendue, bool domaine)
         {
             List<string> adresses = new List<string>();
             foreach (NetworkInterface carte in NetworkInterface.GetAllNetworkInterfaces())
             {
                 if (carte.OperationalStatus != OperationalStatus.Up || carte.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                 foreach (UnicastIPAddressInformation a in carte.GetIPProperties().UnicastAddresses)
-                    if (a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) adresses.Add(a.Address.ToString());
+                {
+                    string texte = a.Address.ToString();
+                    if (a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !texte.StartsWith("169.254.")) adresses.Add(texte);
+                }
             }
             if (adresses.Contains(attendue)) return Resultat("Adresse du serveur", Ton.Ok, "Ce PC a bien l'adresse " + attendue + ".");
-            return Resultat("Adresse du serveur", Ton.Alerte, "Les tablettes chercheront " + attendue + ", mais ce PC a " +
-                (adresses.Count == 0 ? "aucune adresse (réseau débranché ?)" : string.Join(", ", adresses.ToArray())) +
-                ". Dans la page de réglage de la box, réservez " + attendue + " à ce PC, puis redémarrez-le.");
+            if (attendue == "127.0.0.1" && adresses.Count == 0)
+                return Resultat("Adresse du serveur", Ton.Ok, "Aucun réseau : l'application s'ouvre sur ce PC seulement, avec tous les comptes.");
+            Controle c = Resultat("Adresse du serveur", Ton.Alerte, attendue == "127.0.0.1"
+                ? "Ce PC est maintenant relié à un réseau (" + string.Join(", ", adresses.ToArray()) + "). Prenez cette adresse pour que " +
+                    "les tablettes trouvent l'application."
+                : "L'application sert encore l'adresse " + attendue + ", mais ce PC a maintenant " + (adresses.Count == 0
+                    ? "aucun réseau : elle reste ouverte sur ce PC." : string.Join(", ", adresses.ToArray()) + ". Prenez la nouvelle adresse, " +
+                    (domaine ? "puis donnez-la à la box comme DNS." : "puis tapez-la sur les tablettes.")) +
+                    " Pour qu'elle ne change plus, réservez-la à ce PC dans la page de réglage de la box.");
+            c.NouvelleAdresse = adresses.Count > 0;
+            return c;
         }
 
         private static Controle Disque(string dossier)

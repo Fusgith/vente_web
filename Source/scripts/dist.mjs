@@ -75,12 +75,13 @@ const DOWNLOADS = {
   },
 };
 
-/** Shop parameters the installer cannot do without (client.env.example): the OVH keys only
- * with a domain; without one the shop is served on its LAN only (ADR-0009). */
+/** Shop parameters the installer cannot do without (client.env.example): the OVH keys, with a
+ * domain only; without one the shop is served on its LAN only (ADR-0009). The server's address
+ * is no parameter: the installer finds it on the PC (T-109). */
 function missingParameters(values) {
   const required = values.APP_DOMAIN
-    ? ['LAN_IP', 'OVH_APPLICATION_KEY', 'OVH_APPLICATION_SECRET', 'OVH_CONSUMER_KEY']
-    : ['LAN_IP'];
+    ? ['OVH_APPLICATION_KEY', 'OVH_APPLICATION_SECRET', 'OVH_CONSUMER_KEY']
+    : [];
   return required.filter((key) => !values[key]);
 }
 
@@ -297,7 +298,13 @@ for (const script of ['secrets.mjs', 'dns-local.mjs', 'sauvegarde.mjs']) {
   copyFileSync(join(windows, script), join(app, 'scripts', script));
 }
 // Windows PowerShell 5.1 reads a script without BOM as ANSI: the French messages need one.
-for (const script of ['installer.ps1', 'services.ps1', 'sauvegarder.ps1', 'restaurer.ps1']) {
+for (const script of [
+  'installer.ps1',
+  'services.ps1',
+  'adresse.ps1',
+  'sauvegarder.ps1',
+  'restaurer.ps1',
+]) {
   const text = readFileSync(join(windows, script), 'utf8').replace(/\r?\n/g, '\r\n');
   writeFileSync(join(app, 'scripts', script), `\uFEFF${text}`);
 }

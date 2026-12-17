@@ -6,6 +6,7 @@
 #Requires -RunAsAdministrator
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+. (Join-Path $PSScriptRoot 'adresse.ps1')
 
 # "::Colour::text" is a message shown by the shop window; any other line goes to its details.
 function Say($color, $text) { Write-Host "::${color}::$text" }
@@ -105,10 +106,11 @@ if (-not $values['POSTGRES_PASSWORD']) {
   }
   Check 'Création des secrets'
 }
-# Without a domain the shop is served on its LAN only, at https://LAN_IP (ADR-0009).
+# Without a domain the shop is served on its LAN only, at https://LAN_IP (ADR-0009), and on this
+# PC at https://localhost. The address is this PC's own, found again at each start (T-109).
 $local = -not $values['APP_DOMAIN']
-$required = if ($local) { @('LAN_IP') } else {
-  @('LAN_IP', 'OVH_APPLICATION_KEY', 'OVH_APPLICATION_SECRET', 'OVH_CONSUMER_KEY') }
+$values['LAN_IP'] = Get-ShopAddress $values['LAN_IP']
+$required = if ($local) { @() } else { @('OVH_APPLICATION_KEY', 'OVH_APPLICATION_SECRET', 'OVH_CONSUMER_KEY') }
 foreach ($key in $required) {
   if (-not $values[$key]) { throw "Paramètre $key manquant : reconstruire le dossier avec l'outil de distribution." }
 }
@@ -323,11 +325,15 @@ if (Test-Path $window) {
   $shortcut.Save()
 }
 
-Write-Host "Tablettes et PC : https://$address"
-if ($local) {
-  Write-Host "Première fois sur chaque appareil : ouvrir http://$($values['LAN_IP']) et installer le certificat du magasin."
-  Write-Host "La box doit réserver l'adresse $($values['LAN_IP']) à ce serveur."
+if ($local -and $address -eq '127.0.0.1') {
+  Write-Host 'Aucun réseau : l''application s''ouvre sur ce PC seulement, à https://localhost.'
+} elseif ($local) {
+  Write-Host 'Sur ce PC : https://localhost'
+  Write-Host "Tablettes et autres PC : https://$address"
+  Write-Host "Première fois sur chaque appareil : ouvrir http://$address et installer le certificat du magasin."
+  Write-Host "Pour que cette adresse ne change pas, la box doit la réserver à ce serveur."
 } else {
+  Write-Host "Tablettes et PC : https://$address"
   Write-Host "La box doit donner $($values['LAN_IP']) comme DNS (DHCP) et cette adresse fixe au serveur."
 }
 Say Green "Terminé : $AppName $Version est en service."

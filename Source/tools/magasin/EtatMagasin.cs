@@ -13,7 +13,9 @@ namespace VenteWebAtelier
         public bool EnMarche;
         public bool AdminCree;               // le premier compte admin existe : l'installation ne le demande plus
         public bool Coffre;                  // le magasin a un coffre OVH
-        public string Adresse = "";          // https://… des tablettes
+        public string AdresseIci = "";       // https://… pour ouvrir l'application sur ce PC
+        public string Adresse = "";          // https://… des tablettes ; vide sans réseau
+        public bool SansReseau;              // réseau local sans aucun réseau : ce PC seulement (T-109)
         public string AdresseCertificat;     // réseau local sans domaine : page où chaque appareil prend le certificat
         public DateTime? DerniereSauvegarde;
         public List<FichierSauvegarde> Sauvegardes;
@@ -29,8 +31,19 @@ namespace VenteWebAtelier
             e.EnMarche = e.Installe && Execution.Repond(AdresseApi) && Serveur.ServicesArretes().Count == 0;
             e.AdminCree = File.Exists(Path.Combine(Serveur.Donnees, @"services\premier-admin.ok"));
             e.Coffre = Serveur.Valeur(parametres, "BACKUP_S3_BUCKET").Length > 0;
-            if (domaine.Length + ip.Length > 0) e.Adresse = "https://" + (domaine.Length > 0 ? domaine : ip);
-            if (domaine.Length == 0 && ip.Length > 0) e.AdresseCertificat = "http://" + ip;
+            // Sans domaine, ce PC ouvre toujours https://localhost : son adresse sur le réseau peut changer
+            // ou manquer, l'application s'ouvre quand même (T-109).
+            if (domaine.Length > 0) e.Adresse = e.AdresseIci = "https://" + domaine;
+            else
+            {
+                e.AdresseIci = "https://localhost";
+                e.SansReseau = ip == "127.0.0.1";
+                if (ip.Length > 0 && !e.SansReseau)
+                {
+                    e.Adresse = "https://" + ip;
+                    e.AdresseCertificat = "http://" + ip;
+                }
+            }
             e.DerniereSauvegarde = Serveur.DerniereSauvegarde();
             e.Sauvegardes = FichierSauvegarde.Lister(Serveur.Valeur(parametres, "BACKUP_DISK"));
             return e;

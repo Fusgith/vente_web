@@ -30,11 +30,19 @@ namespace VenteWebAtelier
                     string lien = c.Lien;
                     carte.AjouterBouton(c.TexteLien, delegate { OuvrirDehors(lien); }).Principal = true;
                 }
+                if (c.NouvelleAdresse) carte.AjouterBouton("Prendre la nouvelle adresse", delegate { PrendreAdresse(); }).Principal = true;
                 page.Add(carte);
             }
             boutonVerifier = resume.AjouterBouton("Vérifier à nouveau", delegate { Verifier(); });
             page.Add(resume);
             pageVerifier = page.ToArray();
+        }
+
+        // L'application sert l'adresse que ce PC a maintenant (T-109) ; l'adresse affichée se met à jour.
+        private void PrendreAdresse()
+        {
+            Lancer("Nouvelle adresse", 20, new[] { new Etape("Nouvelle adresse du serveur", Serveur.Script("services.ps1", "-Action adresse"),
+                "L'adresse n'a pas pu être changée.") }, null, delegate { Verifier(); });
         }
 
         private void Verifier()

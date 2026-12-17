@@ -17,7 +17,6 @@ const toolDir = join(distRoot, '.outil');
 const appLogoDir = join(toolDir, 'logo-application');
 const clientsDir = join(toolDir, 'clients');
 const token = randomBytes(16).toString('hex');
-const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 const PNG = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/;
 let building = false;
 
@@ -84,8 +83,6 @@ function build(body, response) {
   });
   const params = typeof body.params === 'object' && body.params !== null ? body.params : {};
   const problems = check.ok ? [] : [...check.problems];
-  if (!IPV4.test(String(params.LAN_IP ?? '').trim()))
-    problems.push('Adresse du serveur attendue, ex. 192.168.1.10.');
   const illimitee = body.illimitee === true;
   const finEssai = String(body.finEssai ?? '');
   if (!illimitee && !/^\d{4}-\d{2}-\d{2}$/.test(finEssai))

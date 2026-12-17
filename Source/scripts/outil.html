@@ -258,17 +258,6 @@
               <small>Sous l’icône, 12 caractères au plus</small>
             </label>
             <label>
-              Adresse du PC serveur
-              <input
-                id="LAN_IP"
-                type="text"
-                required
-                inputmode="decimal"
-                placeholder="192.168.1.10"
-              />
-              <small>Adresse fixe réservée sur la box</small>
-            </label>
-            <label>
               Dossier du disque externe
               <input id="BACKUP_DISK" type="text" placeholder="E:\VenteWeb" />
               <small>Pour les sauvegardes ; vide si aucun</small>
@@ -346,7 +335,7 @@
         BACKUP_S3_ENDPOINT: 'https://s3.gra.io.cloud.ovh.net',
         BACKUP_S3_REGION: 'gra',
       };
-      const FIELDS = ['LAN_IP', 'BACKUP_DISK', ...ADVANCED.map(([key]) => key)];
+      const FIELDS = ['BACKUP_DISK', ...ADVANCED.map(([key]) => key)];
       const $ = (id) => document.getElementById(id);
       let state = null;
       let clientLogo = null;

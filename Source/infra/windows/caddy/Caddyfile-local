@@ -1,6 +1,9 @@
 # Shop server on the LAN only, while the shop has no domain yet (ADR-0009): https://LAN_IP with
 # a certificate from Caddy's own authority, which each tablet and PC trusts once; http://LAN_IP
 # shows how (appareils/) and serves that authority's certificate.
+# https://localhost opens it on the server PC itself, whatever its network (T-109): no address is
+# bound, so a LAN address gone from this PC (or no network at all) never stops Caddy; LAN_IP is
+# this PC's address, found again at each start (scripts/adresse.ps1), 127.0.0.1 without network.
 {
 	admin off
 	persist_config off
@@ -11,14 +14,12 @@
 	default_sni {$LAN_IP}
 }
 
-https://{$LAN_IP} {
-	bind {$LAN_IP}
+https://localhost, https://{$LAN_IP} {
 	tls internal
 	import site.caddy lan
 }
 
 http://{$LAN_IP} {
-	bind {$LAN_IP}
 	handle /certificat.crt {
 		root * {$VW_DATA}/caddy/pki/authorities/local
 		rewrite * /root.crt
