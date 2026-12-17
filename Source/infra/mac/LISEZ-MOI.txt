@@ -1,0 +1,62 @@
+__NOM__ — version Mac
+======================
+
+Ce qu'il faut
+-------------
+- Un Mac à puce Apple (M1 ou plus récent) avec macOS 13.5 (Ventura) ou plus récent.
+  Menu Pomme > « À propos de ce Mac » indique la puce et la version.
+- Rien d'autre à installer : tout est dans l'application.
+
+Installer
+---------
+1. Double-cliquez sur le fichier .zip reçu : il donne « __APP__ » et ce fichier.
+2. Glissez « __APP__ » dans le dossier Applications.
+3. La première fois seulement : clic droit (ou Ctrl + clic) sur l'application, puis « Ouvrir »,
+   puis « Ouvrir » encore. Si macOS refuse, allez dans Réglages > Confidentialité et sécurité
+   et cliquez « Ouvrir quand même ».
+4. La fenêtre de gestion vérifie le Mac puis démarre le magasin. Elle demande :
+   - votre mot de passe de session, pour que Safari approuve le certificat du magasin ;
+   - l'identifiant et le nom du premier administrateur. Notez le mot de passe provisoire
+     affiché : il ne sera plus montré.
+   Si macOS demande d'autoriser les connexions entrantes, cliquez « Autoriser » : c'est ce qui
+   permet aux tablettes de joindre ce Mac.
+5. L'application s'ouvre dans le navigateur, à https://localhost.
+
+Essayer sur ce Mac seul
+-----------------------
+Tous les comptes (commercial, caisse, magasinier, boss…) se créent et s'utilisent sur ce Mac,
+à https://localhost, même sans réseau. Le vrai magasin a un serveur et des postes : tablettes et
+autres ordinateurs.
+
+Tablettes et autres postes
+--------------------------
+Fenêtre de gestion > « Adresse pour les tablettes et les autres postes ». Sur chaque appareil,
+la première fois, ouvrez l'adresse http://… indiquée et suivez la page pour installer le
+certificat ; ensuite l'application s'ouvre à l'adresse https://… indiquée.
+Le Mac doit rester allumé, sans veille, l'application en marche.
+
+Chaque jour
+-----------
+- Après un redémarrage du Mac, rouvrez l'application : elle redémarre le magasin.
+- Fermer la fenêtre de gestion laisse le magasin en marche ; elle propose de l'arrêter.
+- « Vérifier » dit ce qui ne va pas et comment le régler.
+- « Guide d'utilisation » ouvre le guide de l'application.
+
+Sauvegardes
+-----------
+Toutes les 15 minutes, dans le dossier VenteWeb/sauvegardes de votre dossier personnel.
+« Sauvegarder maintenant » en fait une tout de suite. Copiez ce dossier ailleurs aussi :
+Time Machine ou un disque externe.
+
+Mettre à jour
+-------------
+Remplacez l'application dans le dossier Applications par la nouvelle, puis ouvrez-la. Les
+données (dossier VenteWeb) restent ; une sauvegarde est faite avant la mise à jour.
+
+Désinstaller
+------------
+Ouvrez l'application, « Arrêter le magasin », puis mettez l'application à la corbeille.
+Le dossier VenteWeb de votre dossier personnel garde les données et les sauvegardes :
+ne le supprimez que si vous n'en avez plus besoin.
+
+Version : __VERSION__

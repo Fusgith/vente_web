@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 17/12/2026 — T-110 : version Mac — agent : Claude Code (Opus 5.5)
+
+**Fait** : l’outil de distribution a une case « Aussi la version Mac ». Après le dossier Windows, il produit `Dist/<nom>-mac.zip` : une application `<Nom>.app` et son LISEZ-MOI, comme process_creator. Double-cliquée, l’application est la fenêtre de gestion : elle vérifie le Mac (puce Apple, macOS 13.5 ou plus récent, programmes présents), prépare les données dans `~/VenteWeb`, crée la base et le premier administrateur, fait approuver le certificat, puis ouvre le magasin à https://localhost. Elle sait aussi arrêter, sauvegarder, ouvrir le guide et donner l’adresse des tablettes. Tout est fourni : Node.js, PostgreSQL, Caddy et le module argon2 pour Mac. Elle reprend l’API scellée, l’interface, le guide, les logos, l’essai ou la version illimitée du dossier Windows. La version illimitée se lie au Mac par son identifiant matériel.
+
+**Vérifié** : construction à blanc avec de faux programmes (sans rien télécharger) : droits d’exécution, lien de PostgreSQL et nom accentué gardés dans le .zip, fichiers propres à Windows écartés, Info.plist et LISEZ-MOI remplis. Le .zip est relu par l’outil d’archives de Windows ; au-delà de 65 535 fichiers, le format zip64 relu aussi. Scripts bash analysés sans erreur ; lint, format et types ; toute la suite avec base (902 tests).
+
+**Décisions** : ADR-0015 ; H86 ⚠️ HYPOTHÈSE (Mac à puce Apple seulement, sans domaine, magasin à rouvrir après un redémarrage, application non signée). Aucune dépendance ajoutée : les archives sont lues et écrites en Node (`scripts/archives.mjs`).
+
+**Reste** : premier essai sur un vrai Mac. Le premier clic sur « Construire » avec la case cochée télécharge une seule fois les programmes pour Mac : quelques centaines de Mo, surtout PostgreSQL.
+
 ## 17/12/2026 — T-109 : essai sur un seul PC, adresse trouvée toute seule — agent : Claude Code (Opus 5.5)
 
 **Fait** : l’outil de distribution ne demande plus l’adresse du PC serveur. L’installateur la trouve sur le PC, et chaque démarrage la reprend si la box en a donné une autre ; « Vérifier ce PC » le signale avec un bouton « Prendre la nouvelle adresse ». Sur le serveur, l’application s’ouvre à https://localhost, avec ou sans réseau : « Ouvrir sur ce PC ». Sans réseau, la fenêtre l’affiche (« Aucun réseau ») au lieu d’une adresse pour les tablettes. Tous les comptes s’ouvrent sur ce PC tant qu’aucun poste n’est déclaré (règle existante, H71). Le LISEZ-MOI a une section « Essayer sur un seul PC ».

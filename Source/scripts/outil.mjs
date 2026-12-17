@@ -85,6 +85,7 @@ function build(body, response) {
   const problems = check.ok ? [] : [...check.problems];
   const illimitee = body.illimitee === true;
   const finEssai = String(body.finEssai ?? '');
+  const mac = body.mac === true;
   if (!illimitee && !/^\d{4}-\d{2}-\d{2}$/.test(finEssai))
     problems.push('Choisissez le dernier jour de l’essai, ou cochez « Version illimitée ».');
   if (building) problems.push('Une construction est déjà en cours.');
@@ -96,7 +97,7 @@ function build(body, response) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, 'client.json'),
-    `${JSON.stringify({ nom: name, nomCourt: shortName, illimitee, finEssai }, null, 2)}\n`,
+    `${JSON.stringify({ nom: name, nomCourt: shortName, illimitee, finEssai, mac }, null, 2)}\n`,
   );
   const lines = Object.entries(params)
     .filter(([key]) => /^[A-Z0-9_]+$/.test(key))
@@ -121,16 +122,23 @@ function build(body, response) {
     'content-type': 'text/plain; charset=utf-8',
     'cache-control': 'no-store',
   });
-  const child = spawn(process.execPath, args, {
-    cwd: source,
-    env: { ...process.env, FORCE_COLOR: '0' },
-  });
-  child.stdout.on('data', (chunk) => response.write(chunk));
-  child.stderr.on('data', (chunk) => response.write(chunk));
-  child.on('close', (code) => {
-    building = false;
-    response.end(`\n##FIN ${code === 0 ? 'OK' : 'ECHEC'} ${slug}\n`);
-  });
+  // The Mac version is made from the Windows folder just built (ADR-0015).
+  const steps = [args];
+  if (mac) steps.push([join(scripts, 'dist-mac.mjs'), '--dossier', slug]);
+  const next = () => {
+    const child = spawn(process.execPath, steps.shift(), {
+      cwd: source,
+      env: { ...process.env, FORCE_COLOR: '0' },
+    });
+    child.stdout.on('data', (chunk) => response.write(chunk));
+    child.stderr.on('data', (chunk) => response.write(chunk));
+    child.on('close', (code) => {
+      if (code === 0 && steps.length > 0) return next();
+      building = false;
+      response.end(`\n##FIN ${code === 0 ? 'OK' : 'ECHEC'} ${slug}\n`);
+    });
+  };
+  next();
 }
 
 function reply(response, status, body) {

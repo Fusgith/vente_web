@@ -34,6 +34,8 @@ const statusFile = join(data, 'derniere-sauvegarde.txt');
 // Copied there by the installer when the shop has a vault: an update without it keeps it.
 const rclone = join(data, 'rclone.exe');
 const env = process.env;
+// The same script runs in the Mac package (ADR-0015), where programs have no .exe.
+const win = process.platform === 'win32';
 
 const DUMP = /^vente_web-(\d{8}-\d{4})\.dump$/;
 /** The newest dump of each period is kept: 48 hours, 30 days, 12 months (CDC technique §2.3). */
@@ -84,9 +86,13 @@ function dump() {
   mkdirSync(hours, { recursive: true });
   const partial = join(hours, `${name}.partial`);
   try {
-    run(join(app, 'pgsql', 'bin', 'pg_dump.exe'), ['-Fc', '-f', partial, 'vente_web'], {
-      env: { PGHOST: '127.0.0.1', PGUSER: 'postgres', PGPASSWORD: env.POSTGRES_PASSWORD, ...env },
-    });
+    run(
+      join(app, 'pgsql', 'bin', win ? 'pg_dump.exe' : 'pg_dump'),
+      ['-Fc', '-f', partial, 'vente_web'],
+      {
+        env: { PGHOST: '127.0.0.1', PGUSER: 'postgres', PGPASSWORD: env.POSTGRES_PASSWORD, ...env },
+      },
+    );
   } catch (error) {
     rmSync(partial, { force: true });
     throw error;
@@ -127,7 +133,8 @@ const copyMissing = (from, to) =>
 function toDisk() {
   const disk = env.BACKUP_DISK;
   if (!disk) return;
-  if (!existsSync(parse(resolve(disk)).root)) {
+  // A Windows drive letter, or a Mac volume under /Volumes that exists only while plugged in.
+  if (!existsSync(win ? parse(resolve(disk)).root : disk)) {
     log(`Disque externe absent (${disk}) : la copie se fera quand il sera branché.`);
     return;
   }

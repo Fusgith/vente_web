@@ -274,6 +274,11 @@
             Version illimitée : sans date de fin, pour un magasin qui a acheté (à installer dans les
             30 jours : elle se lie au PC serveur)
           </label>
+          <label class="check">
+            <input id="mac" type="checkbox" />
+            Aussi la version Mac (Mac à puce Apple, sans domaine ni accès à distance) : un fichier
+            .zip de plus, à côté du dossier
+          </label>
 
           <div class="logo" style="margin-top: 16px">
             <img id="client-logo" alt="Logo du magasin" hidden />
@@ -428,6 +433,7 @@
         $('finEssai').min = isoDay(0);
         $('finEssai').value = client?.finEssai >= isoDay(0) ? client.finEssai : isoDay(30);
         setUnlimited(client?.illimitee === true);
+        $('mac').checked = client?.mac === true;
         clientLogo = null;
         $('client-logo-file').value = '';
         setImage('client-logo', client?.logoClient ?? null);
@@ -504,6 +510,7 @@
             params,
             illimitee: $('illimitee').checked,
             finEssai: $('finEssai').value,
+            mac: $('mac').checked,
             logoClient: clientLogo,
           });
           if (data) {
@@ -525,7 +532,8 @@
           if (end?.[1] === 'OK') {
             show(
               'build-msg',
-              `Dossier prêt : Dist\\${end[2]}. Copiez-le sur le PC serveur puis double-cliquez sur « Gestion du magasin.exe ».`,
+              `Dossier prêt : Dist\\${end[2]}. Copiez-le sur le PC serveur puis double-cliquez sur « Gestion du magasin.exe ».` +
+                ($('mac').checked ? ` Version Mac : Dist\\${end[2]}-mac.zip.` : ''),
               'success',
             );
           } else {
