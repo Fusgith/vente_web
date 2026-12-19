@@ -54,15 +54,15 @@ action_address() {
   local ip choice
   ip="$(env_get LAN_IP)"
   if [ -z "$ip" ] || [ "$ip" = 127.0.0.1 ]; then
-    dlg_buttons "Ce Mac n'est relié à aucun réseau : le magasin s'ouvre seulement ici, à https://localhost. Reliez-le au Wi-Fi ou au câble du magasin, puis cliquez « Démarrer le magasin »." "OK" >/dev/null
+    dlg_buttons "Ce Mac n'est relié à aucun réseau : le magasin s'ouvre seulement ici, à $(shop_url localhost). Reliez-le au Wi-Fi ou au câble du magasin, puis cliquez « Démarrer le magasin »." "OK" >/dev/null
     return
   fi
-  choice="$(dlg_buttons "Sur chaque tablette ou poste du magasin, la première fois : ouvrez http://$ip et suivez la page pour installer le certificat. Ensuite, l'application s'ouvre à :
+  choice="$(dlg_buttons "Sur chaque tablette ou poste du magasin, la première fois : ouvrez $(cert_url "$ip") et suivez la page pour installer le certificat. Ensuite, l'application s'ouvre à :
 
-https://$ip
+$(shop_url "$ip")
 
 Si l'adresse de ce Mac change, rouvrez cette fenêtre : elle la retrouve au démarrage." "Fermer" "Copier l'adresse")"
-  [ "$choice" = "Copier l'adresse" ] && printf 'https://%s' "$ip" | pbcopy
+  [ "$choice" = "Copier l'adresse" ] && shop_url "$ip" | pbcopy
 }
 
 action_save() {
@@ -96,11 +96,11 @@ if [ "$BLOCKED" = 1 ]; then
 fi
 MSG=""
 api_healthy || action_start
-api_healthy && [ -n "$MSG" ] && open "https://localhost"
+api_healthy && [ -n "$MSG" ] && open "$(shop_url localhost)"
 
 while :; do
   if api_healthy; then
-    STATE="Le magasin est en marche. Sur ce Mac : https://localhost"
+    STATE="Le magasin est en marche. Sur ce Mac : $(shop_url localhost)"
     CHOICES=("$A_OPEN" "$A_ADDRESS" "$A_SAVE" "$A_CHECK" "$A_GUIDE" "$A_STOP")
   else
     STATE="Le magasin est arrêté."
@@ -110,8 +110,8 @@ while :; do
   MSG=""
   CHOICE="$(dlg_menu "$STATE"$'\n\n'"Version $(cat "$SRC/version.txt" 2>/dev/null)" "${CHOICES[@]}")"
   case "$CHOICE" in
-    "$A_OPEN") open "https://localhost" ;;
-    "$A_START") action_start && open "https://localhost" ;;
+    "$A_OPEN") open "$(shop_url localhost)" ;;
+    "$A_START") action_start && open "$(shop_url localhost)" ;;
     "$A_STOP")
       stop_shop
       MSG="Le magasin est arrêté : les tablettes ne peuvent plus l'ouvrir."

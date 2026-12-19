@@ -3,7 +3,6 @@
 # folder: ~/VenteWeb for the data, the application itself inside the .app.
 # Uses SRC (the .app's app folder), DATA, APP, ENV_FILE and NODE, set by gestion.sh.
 
-PG_PORT=55432 # not 5432: a PostgreSQL already installed on this Mac keeps its port
 LOGS="$DATA/journaux"
 
 env_get() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
@@ -12,6 +11,50 @@ env_set() {
   local tmp="$ENV_FILE.tmp"
   { grep -v "^$1=" "$ENV_FILE" 2>/dev/null; printf '%s=%s\n' "$1" "$2"; } >"$tmp" &&
     chmod 600 "$tmp" && mv -f "$tmp" "$ENV_FILE"
+}
+
+# Not 5432: a PostgreSQL already installed on this Mac keeps its port. Chosen free at each start (T-111).
+PG_PORT="$(env_get DB_PORT)"
+PG_PORT="${PG_PORT:-55432}"
+
+# Taken when something answers there, a program of the system included (lsof sees only the user's).
+port_free() { ! nc -z -G 1 127.0.0.1 "$1" >/dev/null 2>&1; }
+
+# pick_port <key> <ports…>: the port already chosen while it stays free, otherwise the first free
+# one. A port another program holds never stops the shop (T-111), as on Windows (installer.ps1).
+pick_port() {
+  local key="$1" port
+  shift
+  for port in $(env_get "$key") "$@"; do
+    if port_free "$port"; then
+      env_set "$key" "$port"
+      return 0
+    fi
+  done
+  FAIL="Aucun port libre de $1 à ${*: -1}."
+  return 1
+}
+
+# Our own programs keep theirs: only a stopped one gets a new port.
+choose_ports() {
+  pg_running || pick_port DB_PORT $(seq 55432 55531) || return 1
+  PG_PORT="$(env_get DB_PORT)"
+  PG_PORT="${PG_PORT:-55432}"
+  is_alive api || pick_port API_PORT $(seq 13000 13099) || return 1
+  is_alive caddy && return 0
+  pick_port HTTPS_PORT 443 $(seq 8443 8542) && pick_port HTTP_PORT 80 $(seq 8080 8179)
+}
+
+# The shop's address on a host, with its port when it is not the usual one.
+shop_url() {
+  local port
+  port="$(env_get HTTPS_PORT)"
+  case "$port" in "" | 443) printf 'https://%s' "$1" ;; *) printf 'https://%s:%s' "$1" "$port" ;; esac
+}
+cert_url() {
+  local port
+  port="$(env_get HTTP_PORT)"
+  case "$port" in "" | 80) printf 'http://%s' "$1" ;; *) printf 'http://%s:%s' "$1" "$port" ;; esac
 }
 
 # This Mac's address on the shop's network, found again at each start (T-109); 127.0.0.1
@@ -35,7 +78,11 @@ is_alive() {
   [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
-api_healthy() { curl -fsS -o /dev/null -m 3 "http://127.0.0.1:3000/healthz"; }
+api_healthy() {
+  local port
+  port="$(env_get API_PORT)"
+  [ -n "$port" ] && curl -fsS -o /dev/null -m 3 "http://127.0.0.1:$port/healthz"
+}
 pg_running() { [ -f "$DATA/pgdata/PG_VERSION" ] && pg pg_ctl -D "$DATA/pgdata" status >/dev/null 2>&1; }
 
 # Folders, link to the application, .env and its secrets; FAIL says what went wrong.
@@ -68,11 +115,11 @@ prepare_folders() {
   env_set NODE_ENV production
   env_set APP_NAME "\"$APP_TITLE\""
   env_set API_HOST 127.0.0.1
-  env_set API_PORT 3000
   env_set TZ Indian/Antananarivo
   env_set LOG_LEVEL info
   env_set FILES_DIR "$DATA/fichiers"
   env_set BACKUP_STATUS_FILE "$DATA/derniere-sauvegarde.txt"
+  choose_ports || return 1
   env_set DATABASE_URL "postgresql://vente_web_api:$api@127.0.0.1:$PG_PORT/vente_web"
   env_set MIGRATION_DATABASE_URL "postgresql://vente_web:$owner@127.0.0.1:$PG_PORT/vente_web"
 }
@@ -100,7 +147,8 @@ create_base() {
 
 start_base() {
   pg_running && return 0
-  pg pg_ctl -D "$DATA/pgdata" -l "$LOGS/postgresql.log" -w -t 60 start >/dev/null 2>&1 || {
+  # The port on the command line wins over postgresql.conf, written once at creation.
+  pg pg_ctl -D "$DATA/pgdata" -o "-p $PG_PORT" -l "$LOGS/postgresql.log" -w -t 60 start >/dev/null 2>&1 || {
     FAIL="La base ne démarre pas (journal : $LOGS/postgresql.log)."
     return 1
   }
@@ -174,8 +222,7 @@ start_services() {
   fi
   sleep 1
   is_alive caddy && return 0
-  # lsof sees only this user's programs: a port held by the system shows up here.
-  FAIL="Le serveur web ne démarre pas, les ports 80 ou 443 sont peut-être pris (journal : $LOGS/caddy.log)."
+  FAIL="Le serveur web ne démarre pas (journal : $LOGS/caddy.log)."
   return 1
 }
 

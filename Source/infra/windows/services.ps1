@@ -15,6 +15,12 @@ trap {
 }
 
 $EnvFile = Join-Path $env:ProgramData 'VenteWeb\.env'
+# A value of the .env; the default for an installation older than the key.
+function Get-EnvValue($key, $default) {
+  $line = Get-Content $EnvFile | Where-Object { $_ -match "^$key=" } | Select-Object -First 1
+  if ($line) { return ($line -replace "^$key=", '').Trim() }
+  return $default
+}
 $installed = @('VenteWeb-PostgreSQL', 'VenteWeb-API', 'VenteWeb-Caddy', 'VenteWeb-DNS', 'VenteWeb-Distant' |
     Where-Object { Get-Service $_ -ErrorAction SilentlyContinue })
 if ($installed -notcontains 'VenteWeb-API') { throw "l'application n'est pas installée sur ce PC" }
@@ -34,7 +40,7 @@ if ($Action -eq 'adresse') {
   if ($moved) {
     foreach ($id in $installed) { if ($readers -contains $id) { Restart-Service $id -Force } }
   }
-  $address = ((Get-Content $EnvFile | Where-Object { $_ -match '^LAN_IP=' }) -replace '^LAN_IP=', '').Trim()
+  $address = Get-EnvValue 'LAN_IP' ''
   Say Green "Adresse du serveur : $address."
   exit 0
 }
@@ -46,7 +52,7 @@ foreach ($id in $installed) {
 $healthy = $false
 foreach ($attempt in 1..30) {
   try {
-    $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://127.0.0.1:3000/healthz'
+    $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://127.0.0.1:$(Get-EnvValue 'API_PORT' '3000')/healthz"
     if ($health.StatusCode -eq 200) { $healthy = $true; break }
   } catch { Start-Sleep -Seconds 2 }
 }

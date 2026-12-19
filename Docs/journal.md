@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 20/12/2026 — T-111 : l’installation règle ses blocages — agent : Claude Code (Opus 5.5)
+
+**Fait** : « Vérifier ce PC » ne bloque plus l’installation pour un port pris, un dossier sur clé USB ou des clés OVH absentes : il dit « Réglé par l’installation ». L’installateur prend des ports libres (base 15432+, API 13000+, web 443/80 sinon 8443/8080+) et les écrit dans le `.env` ; Caddy, l’API, la sauvegarde, la restauration et la fenêtre les suivent ; l’adresse affichée porte le port s’il n’est pas l’usuel. Dossier sur clé, partage ou sous `C:\Users` : copié dans `C:\VenteWeb\<nom>`. Domaine sans clés OVH : réseau local. Port 53 pris : pas de DNS local, avec le message pour la box. Version Mac : mêmes ports libres au démarrage, aucun port ne la bloque.
+
+**Vérifié** : configurations Caddy acceptées avec et sans les nouvelles variables (8443, 8080, 13000 ; sinon 443, 80, 3000) ; scripts PowerShell analysés sans erreur ; fenêtre du magasin compilée ; scripts bash analysés sans erreur ; lint, types et toute la suite (902 tests).
+
+**Décisions** : ADR-0016. Aucune dépendance ajoutée.
+
+**Reste** : reconstruire la version du client pour avoir la correction ; essai réel sur un PC où le 5432 est pris. Ne se règlent pas par logiciel : Windows trop ancien, fichiers manquants, antivirus.
+
 ## 17/12/2026 — T-110 : version Mac — agent : Claude Code (Opus 5.5)
 
 **Fait** : l’outil de distribution a une case « Aussi la version Mac ». Après le dossier Windows, il produit `Dist/<nom>-mac.zip` : une application `<Nom>.app` et son LISEZ-MOI, comme process_creator. Double-cliquée, l’application est la fenêtre de gestion : elle vérifie le Mac (puce Apple, macOS 13.5 ou plus récent, programmes présents), prépare les données dans `~/VenteWeb`, crée la base et le premier administrateur, fait approuver le certificat, puis ouvre le magasin à https://localhost. Elle sait aussi arrêter, sauvegarder, ouvrir le guide et donner l’adresse des tablettes. Tout est fourni : Node.js, PostgreSQL, Caddy et le module argon2 pour Mac. Elle reprend l’API scellée, l’interface, le guide, les logos, l’essai ou la version illimitée du dossier Windows. La version illimitée se lie au Mac par son identifiant matériel.

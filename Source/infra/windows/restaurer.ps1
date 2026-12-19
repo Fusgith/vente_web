@@ -69,13 +69,16 @@ Disable-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue | Out-Null
 if (Get-Service 'VenteWeb-API' -ErrorAction SilentlyContinue) { Stop-Service 'VenteWeb-API' -Force }
 
 $env:PGPASSWORD = $values['POSTGRES_PASSWORD']
+# Ports chosen by the installation (T-111); 5432 and 3000 before it.
+$dbPort = if ($values['DB_PORT']) { $values['DB_PORT'] } else { '5432' }
+$apiPort = if ($values['API_PORT']) { $values['API_PORT'] } else { '3000' }
 $psql = Join-Path $Pg 'psql.exe'
-$exists = & $psql -h 127.0.0.1 -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'vente_web'"
+$exists = & $psql -h 127.0.0.1 -p $dbPort -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'vente_web'"
 Check 'Connexion à PostgreSQL'
 if ($exists -eq '1') {
   Step 'Sauvegarde de la base actuelle'
   $before = Join-Path $Data ("sauvegardes\avant-restauration-{0:yyyyMMdd-HHmmss}.dump" -f (Get-Date))
-  & (Join-Path $Pg 'pg_dump.exe') -h 127.0.0.1 -U postgres -Fc -f $before vente_web
+  & (Join-Path $Pg 'pg_dump.exe') -h 127.0.0.1 -p $dbPort -U postgres -Fc -f $before vente_web
   Check 'Sauvegarde (pg_dump)'
   Write-Host "Sauvegarde : $before"
 }
@@ -86,9 +89,9 @@ DROP DATABASE IF EXISTS vente_web WITH (FORCE);
 CREATE DATABASE vente_web OWNER vente_web;
 REVOKE ALL ON DATABASE vente_web FROM PUBLIC;
 GRANT CONNECT ON DATABASE vente_web TO vente_web_api;
-"@ | & $psql -h 127.0.0.1 -U postgres -d postgres -q -v ON_ERROR_STOP=1
+"@ | & $psql -h 127.0.0.1 -p $dbPort -U postgres -d postgres -q -v ON_ERROR_STOP=1
 Check 'Nouvelle base'
-& (Join-Path $Pg 'pg_restore.exe') -h 127.0.0.1 -U postgres -d vente_web --exit-on-error $file
+& (Join-Path $Pg 'pg_restore.exe') -h 127.0.0.1 -p $dbPort -U postgres -d vente_web --exit-on-error $file
 Check 'Restauration (pg_restore)'
 Remove-Item Env:\PGPASSWORD
 if ($fetched) { Remove-Item $fetched -Force }
@@ -108,7 +111,7 @@ Start-Service 'VenteWeb-API'
 $healthy = $false
 foreach ($attempt in 1..30) {
   try {
-    $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://127.0.0.1:3000/healthz'
+    $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://127.0.0.1:$apiPort/healthz"
     if ($health.StatusCode -eq 200) { $healthy = $true; break }
   } catch { Start-Sleep -Seconds 2 }
 }

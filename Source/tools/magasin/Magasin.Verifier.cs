@@ -23,7 +23,8 @@ namespace VenteWebAtelier
                     continue;
                 }
                 Carte carte = new Carte(0, c.Titre);
-                carte.Etat.Afficher(c.Ton == Ton.Critique ? "À régler avant d'installer" : "À surveiller", c.Ton);
+                carte.Etat.Afficher(c.Ton == Ton.Critique ? "À régler avant d'installer" : c.Ton == Ton.Info ? "Réglé par l'installation" :
+                    "À surveiller", c.Ton);
                 carte.AjouterTexte(c.Detail);
                 if (c.Lien != null)
                 {

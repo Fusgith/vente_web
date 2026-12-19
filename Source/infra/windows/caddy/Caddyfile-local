@@ -8,6 +8,9 @@
 	admin off
 	persist_config off
 	storage file_system {$VW_DATA}/caddy
+	# Ports chosen free by the installer (T-111): 443 and 80 unless another program holds them.
+	https_port {$HTTPS_PORT:443}
+	http_port {$HTTP_PORT:80}
 	# The installer trusts the authority on the server itself; a service has no desktop to ask.
 	skip_install_trust
 	# Tablets send no server name for an IP address.
@@ -20,6 +23,10 @@ https://localhost, https://{$LAN_IP} {
 }
 
 http://{$LAN_IP} {
+	# The application, on its HTTPS port whichever it is.
+	handle /ouvrir {
+		redir https://{host}:{$HTTPS_PORT:443}/
+	}
 	handle /certificat.crt {
 		root * {$VW_DATA}/caddy/pki/authorities/local
 		rewrite * /root.crt

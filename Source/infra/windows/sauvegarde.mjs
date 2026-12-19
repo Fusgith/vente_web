@@ -90,7 +90,13 @@ function dump() {
       join(app, 'pgsql', 'bin', win ? 'pg_dump.exe' : 'pg_dump'),
       ['-Fc', '-f', partial, 'vente_web'],
       {
-        env: { PGHOST: '127.0.0.1', PGUSER: 'postgres', PGPASSWORD: env.POSTGRES_PASSWORD, ...env },
+        env: {
+          PGHOST: '127.0.0.1',
+          PGPORT: env.DB_PORT ?? '5432',
+          PGUSER: 'postgres',
+          PGPASSWORD: env.POSTGRES_PASSWORD,
+          ...env,
+        },
       },
     );
   } catch (error) {

@@ -7,7 +7,6 @@ namespace VenteWebAtelier
     // Ce que la fenêtre relit régulièrement sur ce PC.
     internal sealed class EtatMagasin
     {
-        public const string AdresseApi = "http://127.0.0.1:3000/healthz";
         public bool Installe;                // le service de l'application existe sur ce PC
         public string VersionInstallee;      // null : installée avant cette fenêtre, ou pas installée
         public bool EnMarche;
@@ -28,25 +27,41 @@ namespace VenteWebAtelier
             string domaine = Serveur.Valeur(parametres, "APP_DOMAIN"), ip = Serveur.Valeur(parametres, "LAN_IP");
             e.Installe = Serveur.Etat(Serveur.Api).HasValue;
             e.VersionInstallee = e.Installe && installation != null && installation.Length > 0 ? installation[0] : null;
-            e.EnMarche = e.Installe && Execution.Repond(AdresseApi) && Serveur.ServicesArretes().Count == 0;
+            e.EnMarche = e.Installe && Execution.Repond(AdresseApi(parametres)) && Serveur.ServicesArretes().Count == 0;
             e.AdminCree = File.Exists(Path.Combine(Serveur.Donnees, @"services\premier-admin.ok"));
             e.Coffre = Serveur.Valeur(parametres, "BACKUP_S3_BUCKET").Length > 0;
             // Sans domaine, ce PC ouvre toujours https://localhost : son adresse sur le réseau peut changer
             // ou manquer, l'application s'ouvre quand même (T-109).
-            if (domaine.Length > 0) e.Adresse = e.AdresseIci = "https://" + domaine;
+            // Un port pris par un autre programme est remplacé par l'installation (T-111) : il fait alors partie de l'adresse.
+            string https = Suffixe(parametres, "HTTPS_PORT", "443"), http = Suffixe(parametres, "HTTP_PORT", "80");
+            if (domaine.Length > 0) e.Adresse = e.AdresseIci = "https://" + domaine + https;
             else
             {
-                e.AdresseIci = "https://localhost";
+                e.AdresseIci = "https://localhost" + https;
                 e.SansReseau = ip == "127.0.0.1";
                 if (ip.Length > 0 && !e.SansReseau)
                 {
-                    e.Adresse = "https://" + ip;
-                    e.AdresseCertificat = "http://" + ip;
+                    e.Adresse = "https://" + ip + https;
+                    e.AdresseCertificat = "http://" + ip + http;
                 }
             }
             e.DerniereSauvegarde = Serveur.DerniereSauvegarde();
             e.Sauvegardes = FichierSauvegarde.Lister(Serveur.Valeur(parametres, "BACKUP_DISK"));
             return e;
+        }
+
+        // L'API répond sur le port que l'installation a pris libre (T-111) ; 3000 avant elle.
+        public static string AdresseApi(Dictionary<string, string> parametres)
+        {
+            string port = Serveur.Valeur(parametres, "API_PORT");
+            return "http://127.0.0.1:" + (port.Length > 0 ? port : "3000") + "/healthz";
+        }
+
+        // « :8443 » quand le port n'est pas l'usuel, rien sinon : c'est ce qu'on tape après l'adresse.
+        private static string Suffixe(Dictionary<string, string> parametres, string cle, string usuel)
+        {
+            string port = Serveur.Valeur(parametres, cle);
+            return port.Length == 0 || port == usuel ? "" : ":" + port;
         }
     }
 

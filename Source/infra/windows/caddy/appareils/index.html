@@ -65,7 +65,7 @@
       <a class="button" href="/certificat.crt" download="certificat-magasin.crt">
         Télécharger le certificat
       </a>
-      <a class="button secondary" id="app" href="#">Ouvrir l'application</a>
+      <a class="button secondary" href="/ouvrir">Ouvrir l'application</a>
 
       <h2>Tablette ou téléphone Android</h2>
       <ol>
@@ -100,12 +100,9 @@
       </ol>
 
       <p class="note">
-        L'adresse de l'application est celle de cette page, en « https ». Le certificat ne sert
-        qu'aux appareils du magasin.
+        « Ouvrir l'application » mène à son adresse : ajoutez-la aux favoris ou à l'écran d'accueil.
+        Le certificat ne sert qu'aux appareils du magasin.
       </p>
     </main>
-    <script>
-      document.getElementById('app').href = 'https://' + location.host + '/';
-    </script>
   </body>
 </html>

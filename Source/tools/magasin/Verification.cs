@@ -10,7 +10,7 @@ using System.Text;
 
 namespace VenteWebAtelier
 {
-    // Un point vérifié : Ok, Alerte (on peut continuer) ou Critique (l'installation est refusée).
+    // Un point vérifié : Ok, Info (l'installation le règle elle-même, T-111), Alerte (à surveiller) ou Critique (l'installation est refusée).
     internal sealed class Controle
     {
         public string Titre;
@@ -49,7 +49,7 @@ namespace VenteWebAtelier
             if (programmes.Ton == Ton.Ok) liste.Add(Demarrages());
             liste.Add(Parametres(parametres));
             liste.Add(Place());
-            liste.Add(Ports(Serveur.Valeur(parametres, "APP_DOMAIN").Length > 0, Serveur.Valeur(parametres, "LAN_IP")));
+            liste.Add(Ports(parametres, installe));
             if (installe) liste.Add(Adresse(Serveur.Valeur(parametres, "LAN_IP"), Serveur.Valeur(parametres, "APP_DOMAIN").Length > 0));
             string disque = Serveur.Valeur(parametres, "BACKUP_DISK");
             if (disque.Length > 0) liste.Add(Disque(disque));
@@ -87,18 +87,13 @@ namespace VenteWebAtelier
             bool fixe;
             try { fixe = new DriveInfo(racine).DriveType == DriveType.Fixed; }
             catch (ArgumentException) { fixe = false; }     // dossier réseau
-            if (!fixe)
-            {
-                return Resultat("Emplacement du dossier", Ton.Critique, "L'application tourne depuis ce dossier : il doit rester sur ce PC. " +
-                    "Copiez le dossier entier sur le disque, par exemple dans C:\\VenteWeb, puis ouvrez « Gestion du magasin » depuis la copie.");
-            }
-            string profil = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (Serveur.Dossier.StartsWith(profil + "\\", StringComparison.OrdinalIgnoreCase))
-            {
-                return Resultat("Emplacement du dossier", Ton.Alerte, "Ce dossier est dans les documents d'un utilisateur : il risque d'être " +
-                    "déplacé ou supprimé par erreur. Avant d'installer, copiez-le plutôt dans C:\\VenteWeb.");
-            }
-            return Resultat("Emplacement du dossier", Ton.Ok, Serveur.Dossier);
+            // Clé USB, dossier réseau ou dossier d'un utilisateur : installer.ps1 copie le dossier et l'application tourne de la copie (T-111).
+            string utilisateurs = Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            if (fixe && !Serveur.Dossier.StartsWith(utilisateurs + "\\", StringComparison.OrdinalIgnoreCase))
+                return Resultat("Emplacement du dossier", Ton.Ok, Serveur.Dossier);
+            string copie = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory), "VenteWeb", Path.GetFileName(Serveur.Dossier));
+            return Resultat("Emplacement du dossier", Ton.Info, "Ce dossier peut être retiré ou déplacé par erreur : l'installation le copie dans " +
+                copie + " et l'application tourne depuis la copie. Ensuite, ouvrez « Gestion du magasin » par le raccourci du bureau.");
         }
 
         private static Controle Programmes()
@@ -176,8 +171,10 @@ namespace VenteWebAtelier
                 cles.AddRange(new[] { "OVH_APPLICATION_KEY", "OVH_APPLICATION_SECRET", "OVH_CONSUMER_KEY" });
             cles.RemoveAll(delegate(string cle) { return Serveur.Valeur(parametres, cle).Length > 0; });
             if (cles.Count == 0) return Resultat("Paramètres du magasin", Ton.Ok, "Complets.");
-            return Resultat("Paramètres du magasin", Ton.Critique, "Il manque " + string.Join(", ", cles.ToArray()) + ". Ce dossier sert à mettre à " +
-                "jour un serveur déjà installé. Pour un nouveau serveur, demandez au vendeur le dossier de première installation.");
+            // installer.ps1 installe alors le magasin sur son réseau local, sans le domaine (T-111).
+            return Resultat("Paramètres du magasin", Ton.Info, "Il manque " + string.Join(", ", cles.ToArray()) + " : l'installation met le " +
+                "magasin sur son réseau local, sans le domaine " + Serveur.Valeur(parametres, "APP_DOMAIN") + ". Le domaine viendra avec une " +
+                "mise à jour qui porte ces clés.");
         }
 
         private static Controle Place()
@@ -188,14 +185,17 @@ namespace VenteWebAtelier
                 : Resultat("Place sur le disque", Ton.Alerte, libre + " : il en faut au moins 5. Libérez de la place avant d'installer.");
         }
 
-        // Un port déjà pris empêche l'application de démarrer ; ceux que tiennent nos propres services sont normaux.
-        private static Controle Ports(bool domaine, string adresse)
+        // Un port pris par un autre programme n'empêche rien : installer.ps1 en prend un autre libre (T-111). Ceux que tiennent nos
+        // propres services sont normaux. Sans paramètre, les premiers ports qu'une installation essaie.
+        private static Controle Ports(Dictionary<string, string> parametres, bool installe)
         {
+            bool domaine = Serveur.Valeur(parametres, "APP_DOMAIN").Length > 0;
+            string adresse = Serveur.Valeur(parametres, "LAN_IP");
             Dictionary<int, string> voulus = new Dictionary<int, string>();
-            voulus[80] = Serveur.Caddy;
-            voulus[443] = Serveur.Caddy;
-            voulus[3000] = Serveur.Api;
-            voulus[5432] = Serveur.Base;
+            voulus[Port(parametres, "HTTPS_PORT", 443)] = Serveur.Caddy;
+            voulus[Port(parametres, "HTTP_PORT", 80)] = Serveur.Caddy;
+            voulus[Port(parametres, "API_PORT", 13000)] = Serveur.Api;
+            voulus[Port(parametres, "DB_PORT", 15432)] = Serveur.Base;
             if (domaine) voulus[53] = Serveur.Dns;
             string netstat = Execution.Lire(Execution.Commande(Path.Combine(Environment.SystemDirectory, "netstat.exe"), "-ano", Serveur.Dossier));
             SortedDictionary<int, string> pris = new SortedDictionary<int, string>();
@@ -216,8 +216,20 @@ namespace VenteWebAtelier
             if (pris.Count == 0) return Resultat("Ports réseau", Ton.Ok, "Libres pour l'application.");
             List<string> noms = new List<string>();
             foreach (KeyValuePair<int, string> p in pris) noms.Add("port " + p.Key + " pris par " + p.Value);
-            return Resultat("Ports réseau", Ton.Critique, "Un autre programme occupe la place : " + string.Join(", ", noms.ToArray()) +
-                ". Fermez ou désinstallez ce programme, puis vérifiez à nouveau.");
+            string texte = "Déjà pris : " + string.Join(", ", noms.ToArray()) + ". " + (installe ? "Réinstallez depuis « Installer ou mettre " +
+                "à jour » : l'application prendra d'autres ports libres." : "L'installation prendra d'autres ports libres.");
+            if (pris.ContainsKey(Port(parametres, "HTTPS_PORT", 443)) || pris.ContainsKey(Port(parametres, "HTTP_PORT", 80)))
+                texte += " L'adresse de l'application portera alors son numéro de port, par exemple https://" +
+                    (adresse.Length > 0 ? adresse : "localhost") + ":8443.";
+            if (pris.ContainsKey(53)) texte += " Le DNS local est sauté : la box doit renvoyer " + Serveur.Valeur(parametres, "APP_DOMAIN") +
+                " vers ce PC.";
+            return Resultat("Ports réseau", Ton.Info, texte);
+        }
+
+        private static int Port(Dictionary<string, string> parametres, string cle, int defaut)
+        {
+            int port;
+            return int.TryParse(Serveur.Valeur(parametres, cle), out port) ? port : defaut;
         }
 
         private static string Programme(int pid)
@@ -270,7 +282,7 @@ namespace VenteWebAtelier
             List<string> arretes = Serveur.ServicesArretes();
             if (arretes.Count > 0) return Resultat("Application", Ton.Alerte, "Arrêtée (" + string.Join(", ", arretes.ToArray()) +
                 "). Elle se démarre depuis « Ouvrir ou arrêter l'application ».");
-            return Execution.Repond(EtatMagasin.AdresseApi) ? Resultat("Application", Ton.Ok, "En marche.")
+            return Execution.Repond(EtatMagasin.AdresseApi(Serveur.Parametres())) ? Resultat("Application", Ton.Ok, "En marche.")
                 : Resultat("Application", Ton.Alerte, "Démarrée, mais elle ne répond pas. Arrêtez-la puis démarrez-la ; si cela continue, envoyez au " +
                     "vendeur le dossier " + Path.Combine(Serveur.Donnees, "journaux") + ".");
         }

@@ -74,9 +74,69 @@ function Install-AppService($id, $title, $exe, $arguments, $depend) {
   }
 }
 
+# Stopped before anything moves: they hold the ports chosen below and the files of their folder.
+function Stop-AppServices {
+  foreach ($id in 'VenteWeb-Distant', 'VenteWeb-Caddy', 'VenteWeb-DNS', 'VenteWeb-API', 'VenteWeb-PostgreSQL') {
+    if (Get-Service $id -ErrorAction SilentlyContinue) { Stop-Service $id -Force }
+  }
+}
+
+# A TCP port nobody listens on, and that Windows lets a program take (Hyper-V and WSL reserve
+# whole ranges without listening on them).
+function Test-FreePort([int]$port) {
+  if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) { return $false }
+  try {
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Any, $port)
+    $listener.Start()
+    $listener.Stop()
+    return $true
+  } catch { return $false }
+}
+
+# T-111: a port another program holds never stops the installation. The application keeps the
+# port it had while still free (the tablets keep their address), else takes the first free one.
+function Select-Port($had, [int[]]$wanted) {
+  foreach ($port in @($had | Where-Object { $_ }) + $wanted) { if (Test-FreePort $port) { return [string]$port } }
+  throw "aucun port libre de $($wanted[0]) à $($wanted[-1])"
+}
+
+# The local DNS answers on the LAN address, port 53 (UDP): the tablets ask there, never elsewhere.
+function Test-FreeDns([string]$address) {
+  try {
+    ([Net.Sockets.UdpClient]::new([Net.IPEndPoint]::new([Net.IPAddress]::Parse($address), 53))).Close()
+    return $true
+  } catch { return $false }
+}
+
 Write-Host "$AppName — installation ou mise à jour (version $Version)"
 Write-Host "Application : $App"
 Write-Host "Données     : $Data"
+
+# T-111: a folder on a USB key or a network share, or in a user's documents, may leave with them;
+# the application then runs from its copy in C:\VenteWeb (window and guide included).
+$folder = Split-Path -Parent $App
+$fixed = try { [IO.DriveInfo]::new([IO.Path]::GetPathRoot($folder)).DriveType -eq 'Fixed' } catch { $false }
+$users = Split-Path -Parent $env:USERPROFILE
+if (-not $fixed -or $folder.StartsWith("$users\", [StringComparison]::OrdinalIgnoreCase)) {
+  $copy = Join-Path "$env:SystemDrive\VenteWeb" (Split-Path -Leaf $folder)
+  for ($n = 2; (Test-Path $copy) -and -not (Test-Path (Join-Path $copy 'app\version.txt')); $n++) {
+    $copy = Join-Path "$env:SystemDrive\VenteWeb" "$(Split-Path -Leaf $folder)-$n"
+  }
+  Step "Copie du dossier dans $copy"
+  Stop-AppServices
+  & robocopy $folder $copy /MIR /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
+  if ($LASTEXITCODE -ge 8) {
+    throw "copie dans $copy (code $LASTEXITCODE) : fermez la fenêtre « Gestion du magasin » ouverte depuis ce dossier"
+  }
+  Write-Host "L'application tourne depuis $copy : le dossier d'origine peut être retiré."
+  & (Join-Path $PSHOME 'powershell.exe') -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $copy 'app\scripts\installer.ps1')
+  $code = $LASTEXITCODE
+  if ($code -eq 0) { Remove-Item (Join-Path $App 'installation.env') -Force -ErrorAction SilentlyContinue }
+  exit $code
+}
+
+Step 'Arrêt des services'
+Stop-AppServices
 
 Step 'Dossier des données'
 $first = -not (Test-Path (Join-Path $Data 'pgdata\PG_VERSION'))
@@ -108,25 +168,40 @@ if (-not $values['POSTGRES_PASSWORD']) {
 }
 # Without a domain the shop is served on its LAN only, at https://LAN_IP (ADR-0009), and on this
 # PC at https://localhost. The address is this PC's own, found again at each start (T-109).
+# A domain without its OVH keys gets no certificate (T-111): the shop is then served on its LAN.
 $local = -not $values['APP_DOMAIN']
 $values['LAN_IP'] = Get-ShopAddress $values['LAN_IP']
-$required = if ($local) { @() } else { @('OVH_APPLICATION_KEY', 'OVH_APPLICATION_SECRET', 'OVH_CONSUMER_KEY') }
-foreach ($key in $required) {
-  if (-not $values[$key]) { throw "Paramètre $key manquant : reconstruire le dossier avec l'outil de distribution." }
+$missing = @('OVH_APPLICATION_KEY', 'OVH_APPLICATION_SECRET', 'OVH_CONSUMER_KEY' | Where-Object { -not $values[$_] })
+if (-not $local -and $missing.Count -gt 0) {
+  Say Yellow "Clés OVH absentes ($($missing -join ', ')) : le magasin est installé sur son réseau local, sans le domaine $($values['APP_DOMAIN'])."
+  $values['APP_DOMAIN'] = ''
+  $local = $true
 }
+# Ports: see Select-Port. The database and the API are reached from this PC only: a new install
+# takes neither 5432 nor 3000, often taken by another PostgreSQL or a development tool, nor 49152 and up, where Windows
+# reserves ranges anew at each start (Hyper-V).
+$values['DB_PORT'] = Select-Port $values['DB_PORT'] (15432..15531)
+$values['API_PORT'] = Select-Port $values['API_PORT'] (13000..13099)
+$values['HTTPS_PORT'] = Select-Port $values['HTTPS_PORT'] (@(443) + (8443..8542))
+$values['HTTP_PORT'] = Select-Port $values['HTTP_PORT'] (@(80) + (8080..8179))
+foreach ($key in 'DB_PORT', 'API_PORT', 'HTTPS_PORT', 'HTTP_PORT') { Write-Host "$key : $($values[$key])" }
+$dbPort = $values['DB_PORT']
+$apiHealth = "http://127.0.0.1:$($values['API_PORT'])/healthz"
+# What the tablets type: the port only when it is not the usual one.
+$https = if ($values['HTTPS_PORT'] -eq '443') { '' } else { ":$($values['HTTPS_PORT'])" }
+$http = if ($values['HTTP_PORT'] -eq '80') { '' } else { ":$($values['HTTP_PORT'])" }
 $address = if ($local) { $values['LAN_IP'] } else { $values['APP_DOMAIN'] }
 if (-not $values['OVH_ENDPOINT']) { $values['OVH_ENDPOINT'] = 'ovh-eu' }
-if (-not $values['VAPID_SUBJECT']) { $values['VAPID_SUBJECT'] = "https://$address" }
+if (-not $values['VAPID_SUBJECT']) { $values['VAPID_SUBJECT'] = "https://$address$https" }
 $values['NODE_ENV'] = 'production'
 $values['APP_NAME'] = "`"$AppName`""
 $values['API_HOST'] = '127.0.0.1'
-$values['API_PORT'] = '3000'
 $values['TZ'] = 'Indian/Antananarivo'
 $values['LOG_LEVEL'] = 'info'
 $values['FILES_DIR'] = Join-Path $Data 'fichiers'
 $values['BACKUP_STATUS_FILE'] = Join-Path $Data 'derniere-sauvegarde.txt'
-$values['DATABASE_URL'] = "postgresql://vente_web_api:$($values['API_PASSWORD'])@127.0.0.1:5432/vente_web"
-$values['MIGRATION_DATABASE_URL'] = "postgresql://vente_web:$($values['OWNER_PASSWORD'])@127.0.0.1:5432/vente_web"
+$values['DATABASE_URL'] = "postgresql://vente_web_api:$($values['API_PASSWORD'])@127.0.0.1:$dbPort/vente_web"
+$values['MIGRATION_DATABASE_URL'] = "postgresql://vente_web:$($values['OWNER_PASSWORD'])@127.0.0.1:$dbPort/vente_web"
 # The key of the OVH vault (rclone crypt, T-081): kept on a sealed envelope out of the shop,
 # the only way to read the backups once this server is lost. Hex: copied by hand.
 $newVaultKey = $values['BACKUP_S3_BUCKET'] -and -not $values['BACKUP_PASSPHRASE']
@@ -145,11 +220,6 @@ $remote = -not $local -and [bool]$values['WG_PRIVATE_KEY']
 # rclone serves the vault only (T-081): kept in the data folder, so an update without it keeps it.
 if (Test-Path (Join-Path $App 'rclone.exe')) { Copy-Item (Join-Path $App 'rclone.exe') $Data -Force }
 
-Step 'Arrêt des services'
-foreach ($id in 'VenteWeb-Distant', 'VenteWeb-Caddy', 'VenteWeb-DNS', 'VenteWeb-API') {
-  if (Get-Service $id -ErrorAction SilentlyContinue) { Stop-Service $id -Force }
-}
-
 $env:PGPASSWORD = $values['POSTGRES_PASSWORD']
 $pgdata = Join-Path $Data 'pgdata'
 $psql = Join-Path $Pg 'psql.exe'
@@ -163,10 +233,11 @@ if ($first) {
   Remove-Item $pwfile -Force
   if ($code -ne 0) { throw "initdb (code $code)" }
   Add-Content -Path (Join-Path $pgdata 'postgresql.conf') -Encoding Ascii -Value @(
-    "listen_addresses = '127.0.0.1'", 'port = 5432', 'logging_collector = on')
+    "listen_addresses = '127.0.0.1'", 'logging_collector = on')
 }
 
-# Registered again at each run: the application folder of a new version may sit elsewhere.
+# Registered again at each run: the application folder of a new version may sit elsewhere. The
+# port is on its command line, which wins over postgresql.conf (5432 there before T-111).
 Step 'Service PostgreSQL'
 if (Get-Service 'VenteWeb-PostgreSQL' -ErrorAction SilentlyContinue) {
   Stop-Service 'VenteWeb-PostgreSQL' -Force
@@ -174,16 +245,16 @@ if (Get-Service 'VenteWeb-PostgreSQL' -ErrorAction SilentlyContinue) {
   Check "Retrait de l'ancien service PostgreSQL"
 }
 & (Join-Path $Pg 'pg_ctl.exe') register -N VenteWeb-PostgreSQL -U 'NT AUTHORITY\NetworkService' `
-  -D $pgdata -S auto -w
+  -D $pgdata -S auto -w -o "-p $dbPort"
 Check 'Création du service PostgreSQL'
 Start-Service 'VenteWeb-PostgreSQL'
 
-$exists = & $psql -h 127.0.0.1 -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'vente_web'"
+$exists = & $psql -h 127.0.0.1 -p $dbPort -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'vente_web'"
 Check 'Connexion à PostgreSQL'
 if ($exists -eq '1') {
   Step 'Sauvegarde avant mise à jour'
   $dump = Join-Path $Data ("sauvegardes\avant-mise-a-jour-{0:yyyyMMdd-HHmmss}.dump" -f (Get-Date))
-  & (Join-Path $Pg 'pg_dump.exe') -h 127.0.0.1 -U postgres -Fc -f $dump vente_web
+  & (Join-Path $Pg 'pg_dump.exe') -h 127.0.0.1 -p $dbPort -U postgres -Fc -f $dump vente_web
   Check 'Sauvegarde (pg_dump)'
   Write-Host "Sauvegarde : $dump"
 }
@@ -199,7 +270,7 @@ ALTER ROLE vente_web_api PASSWORD '$api';
 SELECT 'CREATE DATABASE vente_web OWNER vente_web' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'vente_web') \gexec
 REVOKE ALL ON DATABASE vente_web FROM PUBLIC;
 GRANT CONNECT ON DATABASE vente_web TO vente_web_api;
-"@ | & $psql -h 127.0.0.1 -U postgres -d postgres -q -v ON_ERROR_STOP=1
+"@ | & $psql -h 127.0.0.1 -p $dbPort -U postgres -d postgres -q -v ON_ERROR_STOP=1
 Check 'Rôles et base'
 Remove-Item Env:\PGPASSWORD
 
@@ -210,8 +281,13 @@ Check 'Migrations'
 Step "Services de l'application"
 $envArg = "--env-file=`"$EnvFile`""
 Install-AppService 'VenteWeb-API' 'API' $Node "$envArg `"$(Join-Path $App 'api\dist\index.js')`"" 'VenteWeb-PostgreSQL'
-# The local DNS only answers the shop's domain on the LAN: none without a domain.
-if ($local) {
+# The local DNS only answers the shop's domain on the LAN: none without a domain, nor when another
+# program of this PC holds port 53 (T-111): the box must then answer the domain itself.
+$dns = -not $local -and (Test-FreeDns $values['LAN_IP'])
+if (-not $local -and -not $dns) {
+  Say Yellow "Le port 53 (DNS) est pris par un autre programme : pas de DNS local. La box doit renvoyer $($values['APP_DOMAIN']) vers $($values['LAN_IP'])."
+}
+if (-not $dns) {
   if (Get-Service 'VenteWeb-DNS' -ErrorAction SilentlyContinue) {
     & (Join-Path $Services 'VenteWeb-DNS.exe') uninstall | Out-Null
     Check 'Retrait du service DNS local'
@@ -248,8 +324,8 @@ if ($remote) {
 }
 
 Step 'Pare-feu'
-$rules = @(@{ Name = 'VenteWeb HTTPS'; Protocol = 'TCP'; Port = @('80', '443'); From = 'Any' })
-if (-not $local) { $rules += @{ Name = 'VenteWeb DNS'; Protocol = 'UDP'; Port = @('53'); From = 'LocalSubnet' } }
+$rules = @(@{ Name = 'VenteWeb HTTPS'; Protocol = 'TCP'; Port = @($values['HTTP_PORT'], $values['HTTPS_PORT']); From = 'Any' })
+if ($dns) { $rules += @{ Name = 'VenteWeb DNS'; Protocol = 'UDP'; Port = @('53'); From = 'LocalSubnet' } }
 Remove-NetFirewallRule -DisplayName 'VenteWeb DNS' -ErrorAction SilentlyContinue
 foreach ($rule in $rules) {
   Remove-NetFirewallRule -DisplayName $rule.Name -ErrorAction SilentlyContinue
@@ -259,13 +335,13 @@ foreach ($rule in $rules) {
 
 Step 'Démarrage'
 $started = @('VenteWeb-API', 'VenteWeb-Caddy')
-if (-not $local) { $started += 'VenteWeb-DNS' }
+if ($dns) { $started += 'VenteWeb-DNS' }
 if ($remote) { $started += 'VenteWeb-Distant' }
 foreach ($id in $started) { Start-Service $id }
 $healthy = $false
 foreach ($attempt in 1..30) {
   try {
-    $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://127.0.0.1:3000/healthz'
+    $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 $apiHealth
     if ($health.StatusCode -eq 200) { $healthy = $true; break }
   } catch { Start-Sleep -Seconds 2 }
 }
@@ -326,14 +402,14 @@ if (Test-Path $window) {
 }
 
 if ($local -and $address -eq '127.0.0.1') {
-  Write-Host 'Aucun réseau : l''application s''ouvre sur ce PC seulement, à https://localhost.'
+  Write-Host "Aucun réseau : l'application s'ouvre sur ce PC seulement, à https://localhost$https."
 } elseif ($local) {
-  Write-Host 'Sur ce PC : https://localhost'
-  Write-Host "Tablettes et autres PC : https://$address"
-  Write-Host "Première fois sur chaque appareil : ouvrir http://$address et installer le certificat du magasin."
+  Write-Host "Sur ce PC : https://localhost$https"
+  Write-Host "Tablettes et autres PC : https://$address$https"
+  Write-Host "Première fois sur chaque appareil : ouvrir http://$address$http et installer le certificat du magasin."
   Write-Host "Pour que cette adresse ne change pas, la box doit la réserver à ce serveur."
 } else {
-  Write-Host "Tablettes et PC : https://$address"
+  Write-Host "Tablettes et PC : https://$address$https"
   Write-Host "La box doit donner $($values['LAN_IP']) comme DNS (DHCP) et cette adresse fixe au serveur."
 }
 Say Green "Terminé : $AppName $Version est en service."

@@ -1,6 +1,7 @@
 # What the window checks at each launch and on « Vérifier » (ADR-0015), loaded by gestion.sh.
 # Everything the shop needs travels inside the .app: what can still be missing is the Mac itself
-# (Apple chip, macOS version), macOS's permission to run the programs, or a port taken.
+# (Apple chip, macOS version) or macOS's permission to run the programs. A port taken is not in the
+# way: the next start takes another free one (serveur.sh, T-111).
 
 # add_check <1|0> <label> <detail> [what to do] [fix]: REPORT for the window; the first fix kept.
 add_check() {
@@ -24,8 +25,7 @@ check_port() {
   if [ -z "$pid" ] || [ "$pid" = "$ours" ]; then
     add_check 1 "Port $port" "libre pour le magasin"
   else
-    add_check 0 "Port $port" "pris par « $(ps -p "$pid" -o comm= 2>/dev/null | xargs basename 2>/dev/null) »" \
-      "Quittez ce programme, puis cliquez sur « Vérifier »."
+    add_check 1 "Port $port" "pris par « $(ps -p "$pid" -o comm= 2>/dev/null | xargs basename 2>/dev/null) » : le magasin en prend un autre libre au démarrage"
   fi
 }
 
@@ -68,12 +68,16 @@ run_checks() {
     add_check 0 "Programmes" "bloqués par macOS" \
       "Réglages > Confidentialité et sécurité : cliquez « Ouvrir quand même », puis rouvrez l'application." security
   fi
-  check_port 55432 "$(head -1 "$DATA/pgdata/postmaster.pid" 2>/dev/null)"
-  check_port 3000 "$(pid_of api)"
-  check_port 443 "$(pid_of caddy)"
-  check_port 80 "$(pid_of caddy)"
+  local api https http
+  api="$(env_get API_PORT)"
+  https="$(env_get HTTPS_PORT)"
+  http="$(env_get HTTP_PORT)"
+  check_port "$PG_PORT" "$(head -1 "$DATA/pgdata/postmaster.pid" 2>/dev/null)"
+  check_port "${api:-13000}" "$(pid_of api)"
+  check_port "${https:-443}" "$(pid_of caddy)"
+  check_port "${http:-80}" "$(pid_of caddy)"
   if api_healthy; then
-    add_check 1 "Magasin" "en marche, https://localhost sur ce Mac"
+    add_check 1 "Magasin" "en marche, $(shop_url localhost) sur ce Mac"
   else
     add_check 0 "Magasin" "arrêté" "Cliquez « Démarrer »." start
   fi
