@@ -8,6 +8,7 @@ namespace VenteWebAtelier
     internal sealed partial class Magasin
     {
         private Bouton boutonVerifier;
+        private readonly HashSet<string> reparationsTentees = new HashSet<string>();   // une tentative automatique par problème
 
         private void ConstruireVerifier()
         {
@@ -23,15 +24,22 @@ namespace VenteWebAtelier
                     continue;
                 }
                 Carte carte = new Carte(0, c.Titre);
-                carte.Etat.Afficher(c.Ton == Ton.Critique ? "À régler avant d'installer" : c.Ton == Ton.Info ? "Réglé par l'installation" :
+                bool aReparer = c.Reparation != null && !reparationsCoupees && !reparationsTentees.Contains(c.Titre);
+                if (aReparer) carte.Etat.Afficher("Réparation automatique", Ton.Info);
+                else carte.Etat.Afficher(c.Ton == Ton.Critique ? "À régler avant d'installer" : c.Ton == Ton.Info ? "Réglé par l'installation" :
                     "À surveiller", c.Ton);
-                carte.AjouterTexte(c.Detail);
+                carte.AjouterTexte(aReparer ? c.Reparation.Annonce + "…" : c.Detail);
                 if (c.Lien != null)
                 {
                     string lien = c.Lien;
                     carte.AjouterBouton(c.TexteLien, delegate { OuvrirDehors(lien); }).Principal = true;
                 }
-                if (c.NouvelleAdresse) carte.AjouterBouton("Prendre la nouvelle adresse", delegate { PrendreAdresse(); }).Principal = true;
+                if (c.Reparation != null && !aReparer)
+                {
+                    Etape etape = c.Reparation;
+                    carte.AjouterBouton("Réessayer la réparation", delegate { Lancer(etape.Annonce, 60, new[] { etape }, null,
+                        delegate { Verifier(); }); });
+                }
                 page.Add(carte);
             }
             boutonVerifier = resume.AjouterBouton("Vérifier à nouveau", delegate { Verifier(); });
@@ -39,11 +47,21 @@ namespace VenteWebAtelier
             pageVerifier = page.ToArray();
         }
 
-        // L'application sert l'adresse que ce PC a maintenant (T-109) ; l'adresse affichée se met à jour.
-        private void PrendreAdresse()
+        // Répare au lieu d'afficher (T-114) : le premier problème réparable pas encore tenté ; la vérification qui suit lance le
+        // suivant. Un message seulement si la réparation échoue. Jamais pendant une installation : elle remplace les fichiers.
+        private bool Reparer()
         {
-            Lancer("Nouvelle adresse", 20, new[] { new Etape("Nouvelle adresse du serveur", Serveur.Script("services.ps1", "-Action adresse"),
-                "L'adresse n'a pas pu être changée.") }, null, delegate { Verifier(); });
+            if (occupe || reparationsCoupees) return false;
+            foreach (Controle c in controles)
+            {
+                if (c.Reparation == null || reparationsTentees.Contains(c.Titre)) continue;
+                reparationsTentees.Add(c.Titre);
+                Journaliser("Réparation automatique : " + c.Titre);
+                sansAlerte = true;
+                Lancer(c.Reparation.Annonce, 60, new[] { c.Reparation }, "Réparé : " + c.Titre.ToLowerInvariant() + ".", delegate { Verifier(); });
+                return true;
+            }
+            return false;
         }
 
         private void Verifier()
@@ -75,6 +93,12 @@ namespace VenteWebAtelier
             Control[] ancienne = pageVerifier;
             Ton pire = Verification.Pire(controles);
             ConstruireVerifier();
+            if (Reparer())
+            {
+                if (pageActive == ancienne) Ouvrir(pageVerifier);
+                foreach (Control c in ancienne) c.Dispose();
+                return;
+            }
             // Un problème bloquant se montre de lui-même à l'ouverture.
             if (pageActive == ancienne || (premiere && pire == Ton.Critique && pageActive == accueil)) Ouvrir(pageVerifier);
             else Appliquer();

@@ -18,7 +18,7 @@ namespace VenteWebAtelier
         public string Detail;
         public string Lien;         // page à ouvrir pour régler le problème, ou null
         public string TexteLien;
-        public bool NouvelleAdresse; // bouton « Prendre la nouvelle adresse » : services.ps1 -Action adresse (T-109)
+        public Etape Reparation;     // ce que la fenêtre lance seule pour régler le problème (T-114), ou null
     }
 
     // Vérification de ce PC : à l'ouverture de la fenêtre, à la demande et après une installation.
@@ -50,10 +50,12 @@ namespace VenteWebAtelier
             liste.Add(Parametres(parametres));
             liste.Add(Place());
             liste.Add(Ports(parametres, installe));
-            if (installe) liste.Add(Adresse(Serveur.Valeur(parametres, "LAN_IP"), Serveur.Valeur(parametres, "APP_DOMAIN").Length > 0));
+            List<string> arretes = installe ? Serveur.ServicesArretes() : new List<string>();
+            if (installe) liste.Add(Adresse(Serveur.Valeur(parametres, "LAN_IP"), Serveur.Valeur(parametres, "APP_DOMAIN").Length > 0,
+                arretes.Count == 0));
             string disque = Serveur.Valeur(parametres, "BACKUP_DISK");
             if (disque.Length > 0) liste.Add(Disque(disque));
-            if (installe) liste.Add(Services());
+            if (installe) liste.Add(Services(arretes));
             if (installe) liste.Add(Sauvegarde());
             return liste;
         }
@@ -101,8 +103,19 @@ namespace VenteWebAtelier
             List<string> manquants = new List<string>();
             foreach (string fichier in Fichiers) if (!File.Exists(Path.Combine(Serveur.App, fichier))) manquants.Add("app\\" + fichier);
             if (manquants.Count == 0) return Resultat("Programmes fournis", Ton.Ok, "Tous présents : rien à télécharger.");
-            return Resultat("Programmes fournis", Ton.Critique, "Il manque " + string.Join(", ", manquants.ToArray()) + ". La copie du dossier est " +
-                "incomplète, ou un antivirus a retiré un fichier. Recopiez le dossier entier reçu du vendeur (dézippé).");
+            Controle c = Resultat("Programmes fournis", Ton.Critique, "Il manque " + string.Join(", ", manquants.ToArray()) + ". Un antivirus " +
+                "ou une manipulation a retiré des fichiers. Double-cliquez sur le fichier « … - Installation.exe » reçu du vendeur, puis « Installer » : " +
+                "il remet tout en place, sans toucher aux ventes.");
+            // Le programme d'installation s'est gardé sur ce PC (T-113) : il réécrit les fichiers qui manquent, s'il est de la même version.
+            if (File.Exists(Installateur)) c.Reparation = new Etape("Remise en place des fichiers manquants",
+                Execution.Commande(Installateur, "--reparer \"" + Serveur.Dossier + "\"", Serveur.Donnees),
+                "Les fichiers n'ont pas pu être remis en place.");
+            return c;
+        }
+
+        private static string Installateur
+        {
+            get { return Path.Combine(Serveur.Donnees, "installateur.exe"); }
         }
 
         // Chaque programme est lancé pour de vrai : seule preuve que ses bibliothèques sont là.
@@ -244,29 +257,39 @@ namespace VenteWebAtelier
 
         // L'adresse que l'application sert, comparée à celles de ce PC (mêmes cartes que scripts/adresse.ps1).
         // 127.0.0.1 : installée sans réseau, elle s'ouvre sur ce PC seulement.
-        private static Controle Adresse(string attendue, bool domaine)
+        private static Controle Adresse(string attendue, bool domaine, bool enMarche)
         {
             List<string> adresses = new List<string>();
+            List<string> routees = new List<string>();     // cartes reliées à la box : pas les cartes virtuelles (WSL, Hyper-V)
             foreach (NetworkInterface carte in NetworkInterface.GetAllNetworkInterfaces())
             {
                 if (carte.OperationalStatus != OperationalStatus.Up || carte.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
-                foreach (UnicastIPAddressInformation a in carte.GetIPProperties().UnicastAddresses)
+                IPInterfaceProperties proprietes = carte.GetIPProperties();
+                bool box = false;
+                foreach (GatewayIPAddressInformation passerelle in proprietes.GatewayAddresses)
+                    if (passerelle.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) box = true;
+                foreach (UnicastIPAddressInformation a in proprietes.UnicastAddresses)
                 {
                     string texte = a.Address.ToString();
-                    if (a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !texte.StartsWith("169.254.")) adresses.Add(texte);
+                    if (a.Address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork || texte.StartsWith("169.254.")) continue;
+                    adresses.Add(texte);
+                    if (box) routees.Add(texte);
                 }
             }
             if (adresses.Contains(attendue)) return Resultat("Adresse du serveur", Ton.Ok, "Ce PC a bien l'adresse " + attendue + ".");
             if (attendue == "127.0.0.1" && adresses.Count == 0)
                 return Resultat("Adresse du serveur", Ton.Ok, "Aucun réseau : l'application s'ouvre sur ce PC seulement, avec tous les comptes.");
+            if (routees.Count > 0) adresses = routees;
             Controle c = Resultat("Adresse du serveur", Ton.Alerte, attendue == "127.0.0.1"
-                ? "Ce PC est maintenant relié à un réseau (" + string.Join(", ", adresses.ToArray()) + "). Prenez cette adresse pour que " +
-                    "les tablettes trouvent l'application."
+                ? "Ce PC est maintenant relié à un réseau (" + string.Join(", ", adresses.ToArray()) + "). L'application la prend à " +
+                    "son démarrage : les tablettes la trouvent ensuite."
                 : "L'application sert encore l'adresse " + attendue + ", mais ce PC a maintenant " + (adresses.Count == 0
-                    ? "aucun réseau : elle reste ouverte sur ce PC." : string.Join(", ", adresses.ToArray()) + ". Prenez la nouvelle adresse, " +
+                    ? "aucun réseau : elle reste ouverte sur ce PC." : string.Join(", ", adresses.ToArray()) + ". L'application la prend à son démarrage ; ensuite, " +
                     (domaine ? "puis donnez-la à la box comme DNS." : "puis tapez-la sur les tablettes.")) +
                     " Pour qu'elle ne change plus, réservez-la à ce PC dans la page de réglage de la box.");
-            c.NouvelleAdresse = adresses.Count > 0;
+            // services.ps1 prend la même adresse (scripts/adresse.ps1) ; une application arrêtée la prendra à son démarrage.
+            if (adresses.Count > 0 && enMarche) c.Reparation = new Etape("Nouvelle adresse du serveur",
+                Serveur.Script("services.ps1", "-Action adresse"), "L'adresse n'a pas pu être changée.");
             return c;
         }
 
@@ -277,23 +300,45 @@ namespace VenteWebAtelier
                     "sauvegardes restent sur ce PC seulement.");
         }
 
-        private static Controle Services()
+        private static Controle Services(List<string> arretes)
         {
-            List<string> arretes = Serveur.ServicesArretes();
-            if (arretes.Count > 0) return Resultat("Application", Ton.Alerte, "Arrêtée (" + string.Join(", ", arretes.ToArray()) +
-                "). Elle se démarre depuis « Ouvrir ou arrêter l'application ».");
+            if (arretes.Count > 0) return Arretee(arretes);
             return Execution.Repond(EtatMagasin.AdresseApi(Serveur.Parametres())) ? Resultat("Application", Ton.Ok, "En marche.")
                 : Resultat("Application", Ton.Alerte, "Démarrée, mais elle ne répond pas. Arrêtez-la puis démarrez-la ; si cela continue, envoyez au " +
                     "vendeur le dossier " + Path.Combine(Serveur.Donnees, "journaux") + ".");
         }
 
+        // Arrêtée sans qu'on l'ait demandé (panne, PC redémarré pendant une mise à jour) : la fenêtre la démarre (T-114).
+        private static Controle Arretee(List<string> arretes)
+        {
+            string[] installation = Serveur.Installation();
+            if (File.Exists(Path.Combine(Serveur.Donnees, "arret-volontaire")))
+                return Resultat("Application", Ton.Alerte, "Arrêtée depuis cette fenêtre : les tablettes ne la trouvent plus. Elle se " +
+                    "démarre depuis « Ouvrir ou arrêter l'application ».");
+            // Fichiers d'une autre version que celle installée : c'est l'installation qui la remet en marche.
+            if (installation == null || installation.Length == 0 || installation[0].Trim() != Serveur.Version())
+                return Resultat("Application", Ton.Alerte, "Arrêtée : la version " + Serveur.Version() + " de ce dossier n'est pas encore " +
+                    "installée. Ouvrez « Installer ou mettre à jour ».");
+            Controle c = Resultat("Application", Ton.Alerte, "Arrêtée (" + string.Join(", ", arretes.ToArray()) + "). Elle se démarre " +
+                "depuis « Ouvrir ou arrêter l'application » ; si elle s'arrête encore, envoyez au vendeur le dossier " +
+                Path.Combine(Serveur.Donnees, "journaux") + ".");
+            c.Reparation = new Etape("Démarrage de l'application", Serveur.Script("services.ps1", "-Action demarrer"),
+                "L'application n'a pas démarré.");
+            return c;
+        }
+
         private static Controle Sauvegarde()
         {
             DateTime? derniere = Serveur.DerniereSauvegarde();
-            if (!derniere.HasValue) return Resultat("Sauvegardes", Ton.Alerte, "Aucune sauvegarde complète pour l'instant.");
-            string quand = "Dernière sauvegarde complète : " + derniere.Value.ToString("dd/MM/yyyy à HH:mm") + ".";
-            return DateTime.Now - derniere.Value < TimeSpan.FromHours(24) ? Resultat("Sauvegardes", Ton.Ok, quand)
-                : Resultat("Sauvegardes", Ton.Alerte, quand + " Lancez-en une depuis « Sauvegarder et restaurer ».");
+            bool recente = derniere.HasValue && DateTime.Now - derniere.Value < TimeSpan.FromHours(24);
+            string quand = derniere.HasValue ? "Dernière sauvegarde complète : " + derniere.Value.ToString("dd/MM/yyyy à HH:mm") + "." :
+                "Aucune sauvegarde complète pour l'instant.";
+            if (recente) return Resultat("Sauvegardes", Ton.Ok, quand);
+            Controle c = Resultat("Sauvegardes", Ton.Alerte, quand + " Lancez-en une depuis « Sauvegarder et restaurer ».");
+            // La base tourne même application arrêtée : la sauvegarde se lance seule (T-114).
+            if (Serveur.Etat(Serveur.Base) == ServiceControllerStatus.Running)
+                c.Reparation = new Etape("Sauvegarde en cours", Serveur.Script("sauvegarder.ps1", ""), "La sauvegarde n'a pas abouti.");
+            return c;
         }
     }
 }

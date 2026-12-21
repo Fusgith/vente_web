@@ -16,11 +16,13 @@ namespace VenteWebAtelier
         private EtatMagasin etat;               // null tant que la première lecture n'est pas finie
         private List<Controle> controles;       // null tant que la première vérification n'est pas finie
         private bool lecture, verification;
+        private bool reparationsCoupees;   // --installer : rien à réparer avant que l'installation ait tourné
         private Control[] accueil, pageAppli, pageInstaller, pageVerifier, pageSauver, pageGuide, pageActive;
         private Tuile tuileAppli, tuileInstaller, tuileVerifier, tuileSauver;
 
-        public Magasin(string nom) : base("Gestion du magasin", nom, "Serveur du magasin, version " + Serveur.Version() + ".")
+        public Magasin(string nom, bool installer) : base("Gestion du magasin", nom, "Serveur du magasin, version " + Serveur.Version() + ".")
         {
+            reparationsCoupees = installer;
             ConstruireAccueil();
             ConstruireAppli();
             ConstruireInstaller();
@@ -30,7 +32,7 @@ namespace VenteWebAtelier
             minuteur.Interval = 20000;
             minuteur.Tick += delegate { Rafraichir(); };
             Annoncer("Vérification de ce PC…", Ton.Info);
-            Ouvrir(accueil);
+            Ouvrir(installer ? pageInstaller : accueil);
         }
 
         private void ConstruireAccueil()
@@ -82,7 +84,7 @@ namespace VenteWebAtelier
         {
             if (cible.Contains(":\\") && !File.Exists(cible))
             {
-                Annoncer("Fichier absent : " + cible + ". Recopiez le dossier entier reçu du vendeur.", Ton.Alerte);
+                Annoncer("Fichier absent : " + cible + ". Relancez le fichier « … - Installation.exe » reçu du vendeur : il remet les fichiers manquants.", Ton.Alerte);
                 return;
             }
             Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + cible + "\"");

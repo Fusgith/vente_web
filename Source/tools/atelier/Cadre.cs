@@ -59,7 +59,9 @@ namespace VenteWebAtelier
             entete.Paint += delegate(object s, PaintEventArgs e)
             {
                 Logo.Dessiner(e.Graphics, new RectangleF(Theme.Px(24), Theme.Px(20), Theme.Px(48), Theme.Px(48)));
-                using (Pen trait = new Pen(Theme.EnteteTrait)) e.Graphics.DrawLine(trait, 0, entete.Height - 1, entete.Width, entete.Height - 1);
+                int epaisseur = Theme.Px(3);
+                using (SolidBrush trait = new SolidBrush(Theme.EnteteTrait)) e.Graphics.FillRectangle(trait, 0, entete.Height - epaisseur, entete.Width, epaisseur);
+                if (Theme.Rayures) DessinerRayures(e.Graphics, entete.Width, entete.Height);
             };
             Label libelle = new Label();
             libelle.AutoSize = true;
@@ -76,6 +78,23 @@ namespace VenteWebAtelier
             entete.Controls.Add(sous);
             entete.Controls.Add(etatGeneral);
             entete.Resize += delegate { PlacerPastille(); };
+        }
+
+        // Bande « chantier » au bas de l'en-tête de l'atelier : safran et vert en biais.
+        private static void DessinerRayures(Graphics g, int largeur, int hauteur)
+        {
+            int h = Theme.Px(7), pas = Theme.Px(14);
+            using (SolidBrush safran = new SolidBrush(Logo.Clair))
+            using (SolidBrush sombre = new SolidBrush(Theme.EnteteFond))
+            {
+                g.FillRectangle(safran, 0, hauteur - h, largeur, h);
+                System.Drawing.Drawing2D.SmoothingMode avant = g.SmoothingMode;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                for (int x = -h; x < largeur + h; x += pas)
+                    g.FillPolygon(sombre, new[] { new Point(x, hauteur), new Point(x + pas / 2, hauteur), new Point(x + pas / 2 + h, hauteur - h),
+                        new Point(x + h, hauteur - h) });
+                g.SmoothingMode = avant;
+            }
         }
 
         protected void PlacerPastille()

@@ -34,6 +34,7 @@ namespace VenteWebAtelier
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) Theme.Echelle = g.DpiX / 96f;
+                Theme.Atelier();
                 if (!File.Exists(Path.Combine(Depot.Source, "package.json")))
                 {
                     MessageBox.Show("VenteWeb-Atelier.exe doit rester dans le dossier Source\\tools\\atelier du code de Vente Web.",

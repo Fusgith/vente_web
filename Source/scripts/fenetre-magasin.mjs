@@ -4,7 +4,15 @@
 // Called by scripts/dist.mjs. Alone, to look at its pages without administrator rights:
 //   node scripts/fenetre-magasin.mjs <file.exe> --essai
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,12 +45,14 @@ function checked(program, args, env) {
   }
 }
 
-/** Compiles the window into `exe`; `elevated: false` only to look at its pages. */
-export function buildShopWindow(exe, { elevated = true } = {}) {
+/**
+ * Compiles a Windows program of the shop with the C# compiler every Windows ships: the app icon,
+ * the shop's manifest (administrator unless `elevated: false`), the given sources and assemblies.
+ */
+export function compileProgram(exe, { sources, references = [], elevated = true }) {
   const system = process.env.SystemRoot ?? 'C:\\Windows';
   const csc = join(system, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
   if (!existsSync(csc)) throw new Error(`Compilateur C# de Windows introuvable : ${csc}`);
-  const own = join(tools, 'magasin');
   const work = mkdtempSync(join(tmpdir(), 'vente-web-fenetre-'));
   try {
     const icon = join(work, 'icone.ico');
@@ -52,8 +62,9 @@ export function buildShopWindow(exe, { elevated = true } = {}) {
       { VW_LOGO: join(tools, 'atelier', 'Logo.cs'), VW_ICON: icon },
     );
     const manifest = join(work, 'fenetre.manifest');
-    const text = readFileSync(join(own, 'gestion-magasin.manifest'), 'utf8');
+    const text = readFileSync(join(tools, 'magasin', 'gestion-magasin.manifest'), 'utf8');
     writeFileSync(manifest, elevated ? text : text.replace('requireAdministrator', 'asInvoker'));
+    mkdirSync(dirname(exe), { recursive: true });
     checked(csc, [
       '/nologo',
       '/target:winexe',
@@ -64,16 +75,28 @@ export function buildShopWindow(exe, { elevated = true } = {}) {
       `/win32manifest:${manifest}`,
       '/r:System.Windows.Forms.dll',
       '/r:System.Drawing.dll',
-      '/r:System.ServiceProcess.dll',
+      ...references.map((name) => `/r:${name}`),
       `/out:${exe}`,
-      ...SHARED,
-      ...readdirSync(own)
-        .filter((file) => file.endsWith('.cs'))
-        .map((file) => join(own, file)),
+      ...sources,
     ]);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+}
+
+/** Compiles the window into `exe`; `elevated: false` only to look at its pages. */
+export function buildShopWindow(exe, { elevated = true } = {}) {
+  const own = join(tools, 'magasin');
+  compileProgram(exe, {
+    elevated,
+    references: ['System.ServiceProcess.dll'],
+    sources: [
+      ...SHARED,
+      ...readdirSync(own)
+        .filter((file) => file.endsWith('.cs'))
+        .map((file) => join(own, file)),
+    ],
+  });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

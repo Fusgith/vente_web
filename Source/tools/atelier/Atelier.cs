@@ -11,7 +11,7 @@ namespace VenteWebAtelier
         private Control[] accueil, pageActive;
         private Tuile tuileEssayer, tuileLivrer, tuileGitHub;
 
-        public Atelier() : base("Vente Web — Atelier", "Vente Web — Atelier",
+        public Atelier() : base("Vente Web — Atelier du concepteur", "Atelier du concepteur",
             "Outil du concepteur, sur ce PC seulement : il ne part jamais chez le client.")
         {
             ConstruireAccueil();

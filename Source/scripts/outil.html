@@ -217,7 +217,7 @@
   <body>
     <header>
       <h1>Outil de distribution</h1>
-      <p>Préparer le dossier d’un magasin, en version d’essai ou illimitée, sans terminal.</p>
+      <p>Préparer l’installation d’un magasin, en version d’essai ou illimitée, sans terminal.</p>
     </header>
     <main>
       <section aria-labelledby="t-app">
@@ -235,9 +235,10 @@
       </section>
 
       <section aria-labelledby="t-client">
-        <h2 id="t-client">Dossier d’un magasin</h2>
+        <h2 id="t-client">Installation d’un magasin</h2>
         <p class="lead">
-          Construit le dossier à copier sur le PC serveur du magasin (installation ou mise à jour).
+          Construit un seul fichier « … - Installation.exe » à copier sur le PC serveur du magasin :
+          double-clic dessus pour installer ou mettre à jour, avec un raccourci sur le Bureau.
         </p>
         <form id="build">
           <div class="grid">
@@ -277,7 +278,7 @@
           <label class="check">
             <input id="mac" type="checkbox" />
             Aussi la version Mac (Mac à puce Apple, sans domaine ni accès à distance) : un fichier
-            .zip de plus, à côté du dossier
+            .zip de plus, à côté de l’installation
           </label>
 
           <div class="logo" style="margin-top: 16px">
@@ -300,8 +301,10 @@
           </details>
 
           <div class="row">
-            <button class="primary" type="submit" id="build-button">Construire le dossier</button>
-            <button type="button" id="open-build" hidden>Ouvrir le dossier construit</button>
+            <button class="primary" type="submit" id="build-button">
+              Construire l’installation
+            </button>
+            <button type="button" id="open-build" hidden>Montrer l’installation construite</button>
           </div>
           <p id="build-msg" class="note" hidden></p>
           <pre id="build-log" hidden aria-live="polite"></pre>
@@ -475,7 +478,7 @@
           render();
           show(
             'app-logo-msg',
-            'Logo enregistré : il sera dans les prochains dossiers construits.',
+            'Logo enregistré : il sera dans les prochaines installations construites.',
             'success',
           );
         } catch (error) {

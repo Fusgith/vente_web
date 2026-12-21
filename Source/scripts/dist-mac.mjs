@@ -1,5 +1,5 @@
 // Builds the Mac version of a shop folder already built for Windows (ADR-0015, T-110). From Source/:
-//   node scripts/dist-mac.mjs --dossier <dossier de Dist>
+//   node scripts/dist-mac.mjs --dossier <nom simplifié du magasin>
 // The distribution tool (scripts/outil.mjs) runs it after dist.mjs when « Aussi la version Mac »
 // is ticked. The Windows folder's API (sealed, ADR-0013), PWA, guide and names are reused as they
 // are; Node, PostgreSQL, Caddy and the password module come in their Mac (Apple chip) builds.
@@ -144,8 +144,10 @@ try {
   stop([error.message, usage]);
 }
 if (!options.dossier) stop([usage]);
-const target = resolve(distRoot, options.dossier);
-if (!target.startsWith(distRoot + sep)) stop([`Dossier inattendu : ${options.dossier}`]);
+// The Windows folder pnpm dist leaves before packing its installer (T-113).
+const construction = join(distRoot, '.construction');
+const target = resolve(construction, options.dossier);
+if (!target.startsWith(construction + sep)) stop([`Dossier inattendu : ${options.dossier}`]);
 const windowsApp = join(target, 'app');
 if (!existsSync(join(windowsApp, 'api', 'dist', 'index.js')))
   stop([`Construisez d’abord la version Windows de ce magasin : ${windowsApp} manque.`]);
@@ -154,7 +156,7 @@ const { name } = JSON.parse(readFileSync(join(windowsApp, 'nom.json'), 'utf8'));
 const fullVersion = readFileSync(join(windowsApp, 'version.txt'), 'utf8').trim();
 const version = /^\d+(\.\d+)*/.exec(fullVersion)?.[0] ?? '1.0';
 const appName = `${name.replaceAll('/', '-').replaceAll(':', '-')}.app`;
-const slug = relative(distRoot, target);
+const slug = relative(construction, target);
 
 const files = {};
 for (const [key, download] of Object.entries(DOWNLOADS)) files[key] = await fetchPinned(download);

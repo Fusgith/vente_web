@@ -334,6 +334,8 @@ foreach ($rule in $rules) {
 }
 
 Step 'Démarrage'
+# A stop asked from the shop window ends with the installation (T-114).
+Remove-Item (Join-Path $Data 'arret-volontaire') -Force -ErrorAction SilentlyContinue
 $started = @('VenteWeb-API', 'VenteWeb-Caddy')
 if ($dns) { $started += 'VenteWeb-DNS' }
 if ($remote) { $started += 'VenteWeb-Distant' }
@@ -393,7 +395,8 @@ if (-not (Test-Path $adminDone)) {
 # What is installed, and from which folder: read by the shop window.
 [IO.File]::WriteAllText((Join-Path $Data 'installation.txt'), "$Version`n$App`n", $Utf8)
 $window = Join-Path (Split-Path -Parent $App) 'Gestion du magasin.exe'
-if (Test-Path $window) {
+# The one-file installer leaves this mark when its « shortcut on the Desktop » box was unticked (T-113).
+if ((Test-Path $window) -and -not (Test-Path (Join-Path $App 'sans-raccourci-bureau'))) {
   $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut(
     (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Gestion du magasin.lnk'))
   $shortcut.TargetPath = $window

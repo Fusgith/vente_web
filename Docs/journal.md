@@ -2,6 +2,24 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 21/12/2026 — T-114 et T-115 : « Gestion du magasin » répare seule ; atelier et magasin ne se ressemblent plus — agent : Claude Code (Opus 5.5)
+
+**Fait** : T-114 — « Vérifier ce PC » répare seul, une fois par problème et par ouverture : fichiers manquants (installateur gardé, `--reparer`), nouvelle adresse (cartes avec passerelle seulement : plus de 172.29.x de WSL), application arrêtée (sauf « Arrêter » voulu, marqueur `arret-volontaire`), sauvegarde absente ou vieille de 24 h ; message et « Réessayer la réparation » seulement si ça échoue. Au lancement, un dossier `app` absent est remis par l’installateur gardé. T-115 — atelier : en-tête vert sombre, bande rayée safran, titre « Atelier du concepteur » ; magasin : en-tête clair au nom du magasin, liseré indigo.
+
+**Vérifié** : revue C# (ecc) : fenêtre d’attente visible pendant la remise des fichiers, une seule fenêtre à la fois, pas de boîte d’alerte pour une réparation automatique, réparations rouvertes seulement après une installation réussie, version lue dans `installation.txt` si `app` a disparu ; fenêtre du magasin, atelier et installateur compilés ; `--reparer` : même version → fichiers remis (code 0), autre version → code 3 sans rien toucher ; aperçus des deux en-têtes ; lint, types, 908 tests.
+
+**Décisions** : H89. Aucune dépendance ajoutée.
+
+## 21/12/2026 — T-113 : installation en un seul fichier .exe — agent : Claude Code (Opus 5.5)
+
+**Fait** : `pnpm dist` (et « Construire l’installation » dans l’outil) produit `Dist/<Nom> - Installation.exe` au lieu d’un dossier. Double-clic : dossier proposé (celui déjà installé, sinon `C:\VenteWeb\<nom>`), case « Créer un raccourci sur le Bureau » cochée, « Installer » ; les services sont arrêtés, `app\` remplacé, puis « Gestion du magasin » s’ouvre sur sa page d’installation. L’exe se garde dans `C:\ProgramData\VenteWeb` et sait réécrire seul les fichiers manquants (`--reparer`), pour T-114. L’outil montre l’exe construit dans l’Explorateur. Constat : dans `Dist/entreprise-test`, `app\api\dist` a disparu le 21/12 vers 20 h, hors de toute commande de l’agent : d’où « Il manque app\api\dist\index.js ».
+
+**Vérifié** : programme compilé (sans élévation pour l’essai) ; extraction d’une charge de 3 Mo identique à l’original ; `--reparer` remet le fichier supprimé sans toucher un fichier modifié ; 70 000 fichiers (zip64) extraits ; exe sans charge refusé (code 2) ; nouveaux tests Vitest du paquet ; types, lint, toute la suite.
+
+**Décisions** : ADR-0017, H88. Aucune dépendance ajoutée (zip lu par .NET Framework de Windows).
+
+**Reste** : reconstruire les versions des clients ; T-114 (réparations automatiques dans « Gestion du magasin ») ; T-115 (atelier distinct de la fenêtre du magasin).
+
 ## 21/12/2026 — Écran « Double authentification » (T-112) — agent : Claude Code (Opus 5.5)
 
 **Fait** : le code de l’application d’authentification était demandé au boss et à l’admin hors du magasin (RG-USR-04), mais aucun écran ne permettait de l’associer : seule l’API savait le faire. Nouveau panneau « Double authentification » dans leurs écrans : clé groupée par 4 et lien `otpauth://`, puis le premier code à 6 chiffres active ; « Changer de téléphone » demande l’ancien code. Hors du magasin ou connecté par PIN, il explique seulement. Le message de connexion à distance dit maintenant quoi faire si l’application n’a jamais été associée. Chez le boss, le panneau vient après les demandes (H53).

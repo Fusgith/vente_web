@@ -7,8 +7,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { installerFileName } from './installateur.mjs';
 
 const scripts = dirname(fileURLToPath(import.meta.url));
 const source = resolve(scripts, '..');
@@ -63,9 +64,14 @@ function clients() {
         ...JSON.parse(readFileSync(join(dir, 'client.json'), 'utf8')),
         params: readEnv(join(dir, 'client.env')),
         logoClient: pngFile(join(dir, 'logo-client.png')),
-        built: existsSync(join(distRoot, entry.name, 'app')),
       };
-    });
+    })
+    .map((client) => ({ ...client, built: existsSync(installerOf(client)) }));
+}
+
+/** The one-file installer dist.mjs leaves in Dist/ for this shop (T-113). */
+function installerOf(client) {
+  return join(distRoot, installerFileName(String(client.nom ?? '')));
 }
 
 function state() {
@@ -169,8 +175,10 @@ function readBody(request) {
   });
 }
 
-function openFolder(path) {
-  if (existsSync(path)) spawn('explorer.exe', [path], { detached: true, stdio: 'ignore' }).unref();
+/** Opens Dist/ in the Explorer with the installer selected, ready to copy or send. */
+function showFile(path) {
+  if (existsSync(path))
+    spawn('explorer.exe', [`/select,${path}`], { detached: true, stdio: 'ignore' }).unref();
 }
 
 const page = readFileSync(join(scripts, 'outil.html'), 'utf8').replace('__JETON__', token);
@@ -202,8 +210,8 @@ const server = createServer(async (request, response) => {
         return reply(response, saved ? 200 : 422, state());
       }
       case '/ouvrir': {
-        const target = resolve(distRoot, String(body.dossier ?? ''));
-        if (target.startsWith(distRoot + sep)) openFolder(target);
+        const client = clients().find((entry) => entry.slug === String(body.dossier ?? ''));
+        if (client) showFile(installerOf(client));
         return reply(response, 200, {});
       }
       default:

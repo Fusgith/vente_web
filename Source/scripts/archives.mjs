@@ -188,7 +188,7 @@ export class ZipWriter {
 
   #record(name, method, crc, stored, size, mode) {
     if (this.#offset > 0xfffffffe || stored.length > 0xfffffffe)
-      throw new Error('Paquet Mac de plus de 4 Go : non prévu.');
+      throw new Error('Archive de plus de 4 Go : non prévue.');
     const fileName = Buffer.from(name, 'utf8');
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
@@ -241,7 +241,7 @@ export class ZipWriter {
     for (const record of this.#central) this.#write(record);
     const size = this.#offset - start;
     const count = this.#central.length;
-    if (this.#offset > 0xfffffffe) throw new Error('Paquet Mac de plus de 4 Go : non prévu.');
+    if (this.#offset > 0xfffffffe) throw new Error('Archive de plus de 4 Go : non prévue.');
     if (count > 0xfffe) {
       const zip64 = Buffer.alloc(56);
       zip64.writeUInt32LE(0x06064b50, 0);

@@ -15,6 +15,9 @@ trap {
 }
 
 $EnvFile = Join-Path $env:ProgramData 'VenteWeb\.env'
+# Left by "arreter", removed by "demarrer": the shop window restarts a stopped application by itself unless someone
+# stopped it on purpose (T-114).
+$StoppedMark = Join-Path $env:ProgramData 'VenteWeb\arret-volontaire'
 # A value of the .env; the default for an installation older than the key.
 function Get-EnvValue($key, $default) {
   $line = Get-Content $EnvFile | Where-Object { $_ -match "^$key=" } | Select-Object -First 1
@@ -29,6 +32,7 @@ if ($Action -eq 'arreter') {
   Say Cyan "Arrêt de l'application"
   [array]::Reverse($installed)
   foreach ($id in $installed) { if ($id -ne 'VenteWeb-PostgreSQL') { Stop-Service $id -Force } }
+  New-Item -ItemType File -Path $StoppedMark -Force | Out-Null
   Say Green 'Application arrêtée : les tablettes ne la trouvent plus.'
   exit 0
 }
@@ -46,6 +50,7 @@ if ($Action -eq 'adresse') {
 }
 
 Say Cyan "Démarrage de l'application"
+Remove-Item $StoppedMark -Force -ErrorAction SilentlyContinue
 foreach ($id in $installed) {
   if ($moved -and $readers -contains $id) { Restart-Service $id -Force } else { Start-Service $id }
 }

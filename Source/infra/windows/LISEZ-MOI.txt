@@ -1,19 +1,20 @@
 Serveur du magasin : installation et mise à jour
 (Windows 10 ou 11, 64 bits)
 
-Tout se fait dans une seule fenêtre : double-clic sur « Gestion du magasin.exe ».
-Rien à télécharger ni à installer avant : les programmes sont dans ce dossier. À chaque
+Le magasin reçoit un seul fichier « <Nom> - Installation.exe ». Ensuite, tout se fait
+dans une seule fenêtre, « Gestion du magasin » (raccourci sur le Bureau).
+Rien à télécharger ni à installer avant : les programmes sont dans l'installation. À chaque
 ouverture, la fenêtre vérifie ce PC ; s'il manque quelque chose, elle dit quoi faire et
 donne le bouton vers la bonne page.
 
 Première installation
 1. Conseillé : sur la box, réserver à ce PC l'adresse qu'il a (elle ne changera plus). Pas
    besoin de la connaître : l'installation la trouve, et la fenêtre l'affiche ensuite.
-2. Copier ce dossier sur ce PC, par exemple C:\VenteWeb (pas sur le Bureau, ni sur la clé USB).
-3. Double-clic sur « Gestion du magasin.exe ». Windows demande l'autorisation
-   d'administrateur et écrit « Éditeur inconnu » : répondre Oui.
-4. « Installer ou mettre à jour » : choisir l'identifiant et le nom du premier
-   administrateur, puis « Installer ».
+2. Double-clic sur « <Nom> - Installation.exe » (depuis la clé USB ou le PC). Windows
+   demande l'autorisation d'administrateur et écrit « Éditeur inconnu » : répondre Oui.
+3. Garder le dossier proposé (C:\VenteWeb\...) et la case « Créer un raccourci sur le
+   Bureau », puis « Installer ». « Gestion du magasin » s'ouvre ensuite toute seule.
+4. Choisir l'identifiant et le nom du premier administrateur, puis « Installer ».
 5. Noter le mot de passe provisoire affiché à la fin : il n'est montré qu'une fois.
    Un raccourci « Gestion du magasin » est posé sur le Bureau.
 6. Sur ce PC : « Ouvrir ou arrêter l'application », puis « Ouvrir sur ce PC ».
@@ -52,12 +53,12 @@ Tous les jours
   nouvelle au démarrage ; « Vérifier ce PC » le signale et la donne aussi sans redémarrer.
 
 Mise à jour
-1. Copier le nouveau dossier à côté de l'ancien (exemple : C:\VenteWeb-2).
-2. Double-clic sur son « Gestion du magasin.exe », puis « Installer ou mettre à jour ».
+1. Double-clic sur la nouvelle « <Nom> - Installation.exe », puis « Installer » : elle
+   propose le dossier déjà installé et le met à jour.
+2. « Gestion du magasin » s'ouvre : « Installer ou mettre à jour ».
    La base est sauvegardée avant toute modification.
-3. Quand tout marche, supprimer l'ancien dossier.
 
-Les données ne sont jamais dans ce dossier : C:\ProgramData\VenteWeb (base, factures,
+Les données ne sont jamais dans le dossier de l'application : C:\ProgramData\VenteWeb (base, factures,
 sauvegardes, certificats, journaux, paramètres et secrets).
 
 En cas d'échec : la fenêtre dit quelle étape a échoué ; les journaux sont dans
@@ -77,6 +78,6 @@ Restauration
 - « Sauvegarder et restaurer » : choisir une sauvegarde de la liste, taper RESTAURER, puis
   « Restaurer ». La base actuelle est d'abord sauvegardée (avant-restauration-*).
 - Serveur perdu : sur un PC neuf (de préférence à la même adresse, réservée sur la box),
-  copier ce dossier, installer, puis restaurer la sauvegarde du disque externe (« Choisir un
+  lancer l'installation, puis restaurer la sauvegarde du disque externe (« Choisir un
   autre fichier… ») ou la plus récente du coffre OVH avec le mot de passe de l'enveloppe. À la
   même adresse, les appareils retrouvent l'application sans réglage.

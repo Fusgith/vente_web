@@ -28,6 +28,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { buildShopWindow } from './fenetre-magasin.mjs';
+import { buildInstallerProgram, installerFileName, packInstaller } from './installateur.mjs';
 import { sealApi } from './sceller.mjs';
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -219,7 +220,11 @@ const check = checkAppNames({
 if (!check.ok) stop([...check.problems, usage]);
 const { name, shortName } = check.names;
 
-const target = join(distRoot, appNameSlug(name));
+// The folder is only a step: the seller sends the one-file installer made from it (T-113,
+// ADR-0017). dist-mac.mjs reads it too.
+const slug = appNameSlug(name);
+const target = join(distRoot, '.construction', slug);
+const installer = join(distRoot, installerFileName(name));
 if (!target.startsWith(distRoot + sep)) stop([`Dossier de sortie inattendu : ${target}`]);
 const app = join(target, 'app');
 
@@ -236,7 +241,7 @@ run(['--filter', '@vente-web/web...', 'build'], {
 });
 run(['--filter', '@vente-web/api...', 'build']);
 
-// Dist/<slug>/ is generated output only (never versioned, never edited by hand).
+// Dist/.construction/<slug>/ is generated output only (never versioned, never edited by hand).
 rmSync(target, { recursive: true, force: true });
 mkdirSync(app, { recursive: true });
 
@@ -327,7 +332,13 @@ const version =
 writeFileSync(join(app, 'version.txt'), `${version}\n`);
 if (client !== undefined) copyFileSync(client, join(app, 'installation.env'));
 
-console.log(`Prêt : ${relative(resolve(source, '..'), target)}${sep} (version ${version})`);
+console.log('Assemblage du programme d’installation…');
+const stub = join(distRoot, '.construction', `${slug}-programme.exe`);
+buildInstallerProgram(stub);
+packInstaller(stub, target, slug, installer);
+rmSync(stub, { force: true });
+
+console.log(`Prêt : ${relative(resolve(source, '..'), installer)} (version ${version})`);
 console.log(
   trialDay === undefined
     ? '  Version illimitée : à installer dans les 30 jours, elle se lie au PC serveur.'
@@ -335,6 +346,6 @@ console.log(
 );
 console.log(
   client === undefined
-    ? '  Mise à jour d’un serveur installé : copier le dossier, double-clic sur « Gestion du magasin.exe ».'
+    ? '  Installation ou mise à jour : copier ce seul fichier sur le PC serveur, double-clic dessus.'
     : '  Contient les secrets du magasin : à transporter tel quel, jamais à partager.',
 );

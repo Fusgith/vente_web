@@ -47,6 +47,10 @@ namespace VenteWebAtelier
 
         // Lance les étapes l'une après l'autre ; s'arrête à la première qui échoue. duree : secondes annoncées tant que
         // l'opération n'a jamais été mesurée sur ce PC. reussite : message final (sinon, le dernier message reste affiché).
+        // Vrai pour une opération que personne n'a demandée (réparation automatique, T-114) : un échec s'affiche dans la
+        // fenêtre, sans boîte de dialogue à chaque ouverture.
+        protected bool sansAlerte;
+
         protected void Lancer(string titre, int duree, Etape[] etapes, string reussite, Action<bool> fin)
         {
             if (occupe) return;
@@ -122,7 +126,9 @@ namespace VenteWebAtelier
             if (fin != null) fin(reussi);
             Appliquer();
             Rafraichir();
-            if (!reussi)
+            bool alerter = !sansAlerte;
+            sansAlerte = false;
+            if (!reussi && alerter)
             {
                 MessageBox.Show(this, derniereErreur + "\n\nLe lien « Afficher les détails », en bas de la fenêtre, montre ce " +
                     "qui s'est passé.", Nom, MessageBoxButtons.OK, MessageBoxIcon.Warning);

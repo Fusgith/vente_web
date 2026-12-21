@@ -74,7 +74,7 @@ namespace VenteWebAtelier
             commande.EnvironmentVariables["VW_ADMIN_ID"] = login;
             commande.EnvironmentVariables["VW_ADMIN_NAME"] = nom;
             Lancer(etat.Installe ? "Mise à jour" : "Installation", 240, new[] { new Etape("Préparation", commande,
-                "L'installation n'a pas abouti. Elle peut être relancée sans rien perdre.") }, null, delegate { Verifier(); });
+                "L'installation n'a pas abouti. Elle peut être relancée sans rien perdre.") }, null, delegate(bool ok) { if (ok) reparationsCoupees = false; Verifier(); });
         }
 
         // Mots de passe émis par installer.ps1 : montrés dans la carte, jamais dans les détails.

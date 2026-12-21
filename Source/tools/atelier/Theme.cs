@@ -24,11 +24,36 @@ namespace VenteWebAtelier
         public static Color AlerteFond = Rvb(0xfff2cc);
         public static Color Critique = Rvb(0xb42318);
         public static Color CritiqueFond = Rvb(0xfcebeb);
-        // En-tête sombre (encre) : l'atelier ne se confond pas avec l'application elle-même.
+        // En-tête sombre (encre) : la fenêtre ne se confond pas avec l'application elle-même.
         public static Color EnteteFond = Rvb(0x1b1e3f);
         public static Color EnteteEncre = Rvb(0xffffff);
         public static Color EnteteDouce = Rvb(0xc9cde3);
         public static Color EnteteTrait = Rvb(0x1b1e3f);
+        public static bool Rayures;   // bande safran à rayures sous l'en-tête : la marque de l'atelier
+
+        // « Gestion du magasin », chez le client : en-tête clair à liseré indigo, comme l'application (T-115).
+        public static void Magasin()
+        {
+            EnteteFond = Surface;
+            EnteteEncre = Encre;
+            EnteteDouce = EncreDouce;
+            EnteteTrait = Accent;
+        }
+
+        // L'atelier du concepteur ne ressemble pas à « Gestion du magasin », qui garde la charte (T-115) : vert d'atelier,
+        // bande à rayures. À appeler avant de créer la première fenêtre.
+        public static void Atelier()
+        {
+            Fond = Rvb(0xedf1ee);
+            Trait = Rvb(0xcdd8d2);
+            Accent = Rvb(0x1d6b57);
+            AccentSurvol = Rvb(0x134d3e);
+            AccentFond = Rvb(0xdfede7);
+            EnteteFond = Rvb(0x163c34);
+            EnteteDouce = Rvb(0xb7d1c6);
+            EnteteTrait = Rvb(0x163c34);
+            Rayures = true;
+        }
 
         public static readonly Font Texte = new Font("Segoe UI", 10f);
         public static readonly Font TexteGras = new Font("Segoe UI Semibold", 10f);
