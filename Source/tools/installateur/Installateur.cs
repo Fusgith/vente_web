@@ -9,7 +9,7 @@ using System.Windows.Forms;
 namespace VenteWebAtelier
 {
     // Programme d'installation du magasin, en un seul fichier (T-113, ADR-0017) : il propose un dossier et un raccourci sur le
-    // Bureau, y écrit le programme, puis ouvre « Gestion du magasin » sur sa page « Installer ou mettre à jour ».
+    // Bureau, y écrit le programme, puis ouvre « Gestion du magasin » sur sa page « Installer l'application ».
     internal sealed class Installateur : Form
     {
         private readonly Charge charge;

@@ -14,7 +14,7 @@ namespace VenteWebAtelier
     // Grand choix de l'écran d'accueil : titre, explication, pastille éventuelle et flèche ; tout le bloc se clique.
     internal sealed class Tuile : Control, ILargeur
     {
-        private readonly string description;
+        private string description;
         private string signal;
         private Ton tonSignal;
         private bool survol;
@@ -42,6 +42,17 @@ namespace VenteWebAtelier
             signal = texte;
             tonSignal = ton;
             AccessibleDescription = texte == null ? description : texte + ". " + description;
+            Invalidate();
+        }
+
+        // Titre et explication qui suivent la situation (« Installer l'application », « Terminer la mise à jour »).
+        public void Changer(string titre, string explication)
+        {
+            if (titre == Text && explication == description) return;
+            Text = AccessibleName = titre;
+            description = explication;
+            AccessibleDescription = signal == null ? description : signal + ". " + description;
+            if (Width > 0) AjusterLargeur(Width);
             Invalidate();
         }
 

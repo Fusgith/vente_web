@@ -2,6 +2,14 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 21/12/2026 — T-116 : la mise à jour se termine seule, accueil compréhensible — agent : Claude Code (Opus 5.5)
+
+**Fait** : après l’exe, « Gestion du magasin » termine seule la mise à jour (base, services, redémarrage), sans bouton, une fois par ouverture ; jamais sans premier administrateur ni avec un problème bloquant. Accueil : « Que voulez-vous faire ? » et un choix par besoin, avec ce à quoi il sert : Installer l’application (seulement s’il reste à faire ; sinon « Terminer la mise à jour » si interrompue), Ouvrir l’application, Réparer un problème, Sauvegardes, Guide. « Réinstaller l’application » (ventes gardées) en bas de « Réparer un problème ». Textes, messages et LISEZ-MOI renommés.
+
+**Vérifié** : revue C# (ecc) : une installation lancée à la main compte comme la finition (plus de double installation), un arrêt voulu n’est pas annulé par la finition ; fenêtre du magasin, atelier et installateur compilés ; aperçu de l’accueil.
+
+**Décisions** : H90. Aucune dépendance ajoutée.
+
 ## 21/12/2026 — T-114 et T-115 : « Gestion du magasin » répare seule ; atelier et magasin ne se ressemblent plus — agent : Claude Code (Opus 5.5)
 
 **Fait** : T-114 — « Vérifier ce PC » répare seul, une fois par problème et par ouverture : fichiers manquants (installateur gardé, `--reparer`), nouvelle adresse (cartes avec passerelle seulement : plus de 172.29.x de WSL), application arrêtée (sauf « Arrêter » voulu, marqueur `arret-volontaire`), sauvegarde absente ou vieille de 24 h ; message et « Réessayer la réparation » seulement si ça échoue. Au lancement, un dossier `app` absent est remis par l’installateur gardé. T-115 — atelier : en-tête vert sombre, bande rayée safran, titre « Atelier du concepteur » ; magasin : en-tête clair au nom du magasin, liseré indigo.

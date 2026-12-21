@@ -17,7 +17,7 @@ Première installation
 4. Choisir l'identifiant et le nom du premier administrateur, puis « Installer ».
 5. Noter le mot de passe provisoire affiché à la fin : il n'est montré qu'une fois.
    Un raccourci « Gestion du magasin » est posé sur le Bureau.
-6. Sur ce PC : « Ouvrir ou arrêter l'application », puis « Ouvrir sur ce PC ».
+6. Sur ce PC : « Ouvrir l'application », puis « Ouvrir sur ce PC ».
 7. Sur les tablettes, les téléphones et les autres PC :
    - sans nom de domaine (réseau du magasin seulement) : une seule fois par appareil, ouvrir
      http://<adresse du serveur> et suivre la page (installer le certificat du magasin), puis
@@ -47,16 +47,20 @@ Version complète
 
 Tous les jours
 - L'application démarre toute seule avec ce PC : le laisser allumé pendant les ventes.
-- « Ouvrir ou arrêter l'application » : l'ouvrir ici, l'arrêter, la redémarrer, retrouver
+- « Ouvrir l'application » : l'ouvrir ici, l'arrêter, la redémarrer, retrouver
   l'adresse à taper sur les tablettes.
+- « Réparer un problème » : l'application ne s'ouvre pas, une tablette ne la trouve plus.
+  Ce qui peut se réparer seul est réparé ; en dernier recours, « Réinstaller l'application »
+  (les ventes sont gardées).
 - Si l'adresse de ce PC change (box changée, PC branché ailleurs), l'application prend la
-  nouvelle au démarrage ; « Vérifier ce PC » le signale et la donne aussi sans redémarrer.
+  nouvelle au démarrage ; « Réparer un problème » le signale et la donne aussi sans redémarrer.
 
 Mise à jour
 1. Double-clic sur la nouvelle « <Nom> - Installation.exe », puis « Installer » : elle
    propose le dossier déjà installé et le met à jour.
-2. « Gestion du magasin » s'ouvre : « Installer ou mettre à jour ».
-   La base est sauvegardée avant toute modification.
+2. « Gestion du magasin » s'ouvre et termine seule la mise à jour (3 à 5 minutes, rien à
+   cliquer). La base est sauvegardée avant toute modification. Si elle est interrompue,
+   « Terminer la mise à jour » apparaît sur l'accueil.
 
 Les données ne sont jamais dans le dossier de l'application : C:\ProgramData\VenteWeb (base, factures,
 sauvegardes, certificats, journaux, paramètres et secrets).
@@ -69,13 +73,13 @@ Sauvegardes
   le disque externe s'il est branché et, si le magasin a un coffre OVH, chiffrées dans ce
   coffre quand Internet répond.
   Journal : C:\ProgramData\VenteWeb\journaux\sauvegarde.log
-- « Sauvegarder et restaurer », puis « Sauvegarder maintenant » : une sauvegarde tout de suite
+- « Sauvegardes », puis « Sauvegarder maintenant » : une sauvegarde tout de suite
   (avant une manipulation risquée).
 - Avec un coffre OVH : le mot de passe des sauvegardes chiffrées, affiché à l'installation,
   se garde sur une enveloppe scellée hors du magasin ; sans lui, le coffre est illisible.
 
 Restauration
-- « Sauvegarder et restaurer » : choisir une sauvegarde de la liste, taper RESTAURER, puis
+- « Sauvegardes » : choisir une sauvegarde de la liste, taper RESTAURER, puis
   « Restaurer ». La base actuelle est d'abord sauvegardée (avant-restauration-*).
 - Serveur perdu : sur un PC neuf (de préférence à la même adresse, réservée sur la box),
   lancer l'installation, puis restaurer la sauvegarde du disque externe (« Choisir un

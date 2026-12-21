@@ -4,16 +4,19 @@ using System.Windows.Forms;
 
 namespace VenteWebAtelier
 {
-    // Page « Vérifier ce PC » : un problème par carte, avec sa solution ; tout ce qui va bien dans une seule carte.
+    // Page « Réparer un problème » : un problème par carte, avec sa solution ; tout ce qui va bien dans une seule carte ; en dernier
+    // recours, réinstaller (T-116).
     internal sealed partial class Magasin
     {
-        private Bouton boutonVerifier;
+        private Bouton boutonVerifier, boutonReinstaller;
+        private Carte carteReinstaller;
         private readonly HashSet<string> reparationsTentees = new HashSet<string>();   // une tentative automatique par problème
 
         private void ConstruireVerifier()
         {
             List<Control> page = new List<Control>();
-            page.Add(new Intitule("Vérifier ce PC", "La vérification se fait aussi à chaque ouverture de cette fenêtre.", RetourAccueil));
+            page.Add(new Intitule("Réparer un problème", "Ce PC est contrôlé à chaque ouverture de cette fenêtre ; ce qui peut se réparer " +
+                "seul est réparé tout de suite.", RetourAccueil));
             Carte resume = new Carte(0, "Ce qui va bien");
             if (controles == null) resume.AjouterTexte("Vérification en cours…");
             foreach (Controle c in controles ?? new List<Controle>())
@@ -44,6 +47,15 @@ namespace VenteWebAtelier
             }
             boutonVerifier = resume.AjouterBouton("Vérifier à nouveau", delegate { Verifier(); });
             page.Add(resume);
+            carteReinstaller = new Carte(0, "Si l'application ne marche toujours pas");
+            carteReinstaller.AjouterTexte("La réinstaller remet tous ses fichiers et ses services en place. Les ventes, les comptes et les " +
+                "sauvegardes ne sont pas touchés. Comptez 3 à 5 minutes.");
+            boutonReinstaller = carteReinstaller.AjouterBouton("Réinstaller l'application", delegate
+            {
+                if (etat.AdminCree) Installer(false);
+                else Ouvrir(pageInstaller);
+            });
+            page.Add(carteReinstaller);
             pageVerifier = page.ToArray();
         }
 
@@ -103,9 +115,10 @@ namespace VenteWebAtelier
             if (pageActive == ancienne || (premiere && pire == Ton.Critique && pageActive == accueil)) Ouvrir(pageVerifier);
             else Appliquer();
             foreach (Control c in ancienne) c.Dispose();
+            Finir();
             if (occupe) return;
-            if (pire == Ton.Critique) Annoncer("Un problème est à régler sur ce PC : voir « Vérifier ce PC ».", Ton.Critique);
-            else if (premiere) Annoncer(pire == Ton.Alerte ? "Ce PC convient. Un point est à surveiller dans « Vérifier ce PC »." :
+            if (pire == Ton.Critique) Annoncer("Un problème est à régler sur ce PC : voir « Réparer un problème ».", Ton.Critique);
+            else if (premiere) Annoncer(pire == Ton.Alerte ? "Ce PC convient. Un point est à surveiller dans « Réparer un problème »." :
                 "Ce PC a tout ce qu'il faut.", pire);
         }
 
@@ -116,6 +129,8 @@ namespace VenteWebAtelier
             tuileVerifier.Signaler(enCours ? "En cours…" : pire == Ton.Critique ? "À régler" : pire == Ton.Alerte ? "À surveiller" :
                 "Tout va bien", pire);
             boutonVerifier.Enabled = !verification && !occupe;
+            carteReinstaller.Visible = etat != null && etat.Installe;
+            boutonReinstaller.Enabled = !verification && !occupe && controles != null && pire != Ton.Critique;
         }
     }
 }

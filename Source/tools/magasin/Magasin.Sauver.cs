@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace VenteWebAtelier
 {
-    // Page « Sauvegarder et restaurer ».
+    // Page « Sauvegardes ».
     internal sealed partial class Magasin
     {
         private const string MotRestaurer = "RESTAURER";
@@ -55,7 +55,7 @@ namespace VenteWebAtelier
             boutonParcourir = carteRestaurer.AjouterBouton("Choisir un autre fichier…", delegate { Parcourir(); });
             pageSauver = new Control[]
             {
-                new Intitule("Sauvegarder et restaurer", "Une sauvegarde se fait toute seule toutes les 15 minutes.", RetourAccueil),
+                new Intitule("Sauvegardes", "Une sauvegarde se fait toute seule toutes les 15 minutes.", RetourAccueil),
                 carteSauver, carteRestaurer
             };
         }

@@ -23,6 +23,7 @@ namespace VenteWebAtelier
         public Magasin(string nom, bool installer) : base("Gestion du magasin", nom, "Serveur du magasin, version " + Serveur.Version() + ".")
         {
             reparationsCoupees = installer;
+            installationDemandee = installer;
             ConstruireAccueil();
             ConstruireAppli();
             ConstruireInstaller();
@@ -37,19 +38,21 @@ namespace VenteWebAtelier
 
         private void ConstruireAccueil()
         {
-            tuileAppli = new Tuile("Ouvrir ou arrêter l'application", "L'ouvrir sur ce PC, voir l'adresse à taper sur les tablettes, " +
-                "l'arrêter ou la redémarrer.", delegate { Ouvrir(pageAppli); });
-            tuileInstaller = new Tuile("Installer ou mettre à jour", "Mettre en place l'application de ce dossier sur ce PC. Les ventes " +
-                "déjà enregistrées sont gardées.", delegate { Ouvrir(pageInstaller); });
-            tuileVerifier = new Tuile("Vérifier ce PC", "Contrôler que rien ne manque : programmes, place, réseau, sauvegardes. Chaque " +
-                "problème est expliqué, avec ce qu'il faut faire.", delegate { Ouvrir(pageVerifier); });
-            tuileSauver = new Tuile("Sauvegarder et restaurer", "Faire une sauvegarde tout de suite, ou remettre la base à une date passée.",
-                delegate { Ouvrir(pageSauver); });
+            // Un choix par besoin, dit avec les mots de celui qui a le besoin (T-116) ; l'installation n'apparaît que s'il reste à la faire.
+            tuileInstaller = new Tuile("Installer l'application", "", delegate { Ouvrir(pageInstaller); });
+            tuileAppli = new Tuile("Ouvrir l'application", "Pour vendre depuis ce PC, ou lire l'adresse à taper sur les tablettes et les " +
+                "téléphones.", delegate { Ouvrir(pageAppli); });
+            tuileVerifier = new Tuile("Réparer un problème", "L'application ne s'ouvre pas, ou une tablette ne la trouve plus : ce PC est " +
+                "contrôlé, et ce qui peut se réparer seul est réparé.", delegate { Ouvrir(pageVerifier); });
+            tuileSauver = new Tuile("Sauvegardes", "Une copie des ventes se fait seule toutes les 15 minutes. Ici : en faire une tout de suite, " +
+                "ou revenir à une copie après une grosse erreur.", delegate { Ouvrir(pageSauver); });
             accueil = new Control[]
             {
-                new Intitule("Que voulez-vous faire ?", "Chaque choix ouvre ses étapes, dans l'ordre.", null),
-                tuileAppli, tuileInstaller, tuileVerifier, tuileSauver,
-                new Tuile("Guide", "Le guide d'utilisation de l'application et le guide d'installation.", delegate { Ouvrir(pageGuide); })
+                new Intitule("Que voulez-vous faire ?", "L'application démarre seule avec ce PC. Cette fenêtre ne sert qu'à l'un de ces besoins.",
+                    null),
+                tuileInstaller, tuileAppli, tuileVerifier, tuileSauver,
+                new Tuile("Guide", "Comment se servir de l'application, métier par métier, et comment l'installer sur un autre PC.",
+                    delegate { Ouvrir(pageGuide); })
             };
         }
 
@@ -101,6 +104,7 @@ namespace VenteWebAtelier
                 if (t.IsFaulted) Journaliser("Lecture de l'état impossible : " + t.Exception.GetBaseException().Message);
                 else etat = t.Result;
                 Appliquer();
+                Finir();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 

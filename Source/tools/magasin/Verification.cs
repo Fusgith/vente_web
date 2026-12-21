@@ -229,8 +229,8 @@ namespace VenteWebAtelier
             if (pris.Count == 0) return Resultat("Ports réseau", Ton.Ok, "Libres pour l'application.");
             List<string> noms = new List<string>();
             foreach (KeyValuePair<int, string> p in pris) noms.Add("port " + p.Key + " pris par " + p.Value);
-            string texte = "Déjà pris : " + string.Join(", ", noms.ToArray()) + ". " + (installe ? "Réinstallez depuis « Installer ou mettre " +
-                "à jour » : l'application prendra d'autres ports libres." : "L'installation prendra d'autres ports libres.");
+            string texte = "Déjà pris : " + string.Join(", ", noms.ToArray()) + ". " + (installe ? "Cliquez sur « Réinstaller l'application », en bas de " +
+                "cette page : elle prendra d'autres ports libres." : "L'installation prendra d'autres ports libres.");
             if (pris.ContainsKey(Port(parametres, "HTTPS_PORT", 443)) || pris.ContainsKey(Port(parametres, "HTTP_PORT", 80)))
                 texte += " L'adresse de l'application portera alors son numéro de port, par exemple https://" +
                     (adresse.Length > 0 ? adresse : "localhost") + ":8443.";
@@ -314,13 +314,13 @@ namespace VenteWebAtelier
             string[] installation = Serveur.Installation();
             if (File.Exists(Path.Combine(Serveur.Donnees, "arret-volontaire")))
                 return Resultat("Application", Ton.Alerte, "Arrêtée depuis cette fenêtre : les tablettes ne la trouvent plus. Elle se " +
-                    "démarre depuis « Ouvrir ou arrêter l'application ».");
+                    "démarre depuis « Ouvrir l'application ».");
             // Fichiers d'une autre version que celle installée : c'est l'installation qui la remet en marche.
             if (installation == null || installation.Length == 0 || installation[0].Trim() != Serveur.Version())
                 return Resultat("Application", Ton.Alerte, "Arrêtée : la version " + Serveur.Version() + " de ce dossier n'est pas encore " +
-                    "installée. Ouvrez « Installer ou mettre à jour ».");
+                    "installée. Elle repart seule à la fin de la mise à jour (« Terminer la mise à jour » sur l'accueil).");
             Controle c = Resultat("Application", Ton.Alerte, "Arrêtée (" + string.Join(", ", arretes.ToArray()) + "). Elle se démarre " +
-                "depuis « Ouvrir ou arrêter l'application » ; si elle s'arrête encore, envoyez au vendeur le dossier " +
+                "depuis « Ouvrir l'application » ; si elle s'arrête encore, envoyez au vendeur le dossier " +
                 Path.Combine(Serveur.Donnees, "journaux") + ".");
             c.Reparation = new Etape("Démarrage de l'application", Serveur.Script("services.ps1", "-Action demarrer"),
                 "L'application n'a pas démarré.");
@@ -334,7 +334,7 @@ namespace VenteWebAtelier
             string quand = derniere.HasValue ? "Dernière sauvegarde complète : " + derniere.Value.ToString("dd/MM/yyyy à HH:mm") + "." :
                 "Aucune sauvegarde complète pour l'instant.";
             if (recente) return Resultat("Sauvegardes", Ton.Ok, quand);
-            Controle c = Resultat("Sauvegardes", Ton.Alerte, quand + " Lancez-en une depuis « Sauvegarder et restaurer ».");
+            Controle c = Resultat("Sauvegardes", Ton.Alerte, quand + " Lancez-en une depuis « Sauvegardes ».");
             // La base tourne même application arrêtée : la sauvegarde se lance seule (T-114).
             if (Serveur.Etat(Serveur.Base) == ServiceControllerStatus.Running)
                 c.Reparation = new Etape("Sauvegarde en cours", Serveur.Script("sauvegarder.ps1", ""), "La sauvegarde n'a pas abouti.");
