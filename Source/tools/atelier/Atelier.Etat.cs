@@ -12,6 +12,7 @@ namespace VenteWebAtelier
         public int Modifies;                // fichiers modifiés pas encore enregistrés (commit)
         public List<CompteTest> Comptes;    // comptes de la base de développement ; null si elle ne répond pas
         public int Appairages;              // appareils appairés : les comptes du magasin ne s'ouvrent que sur eux
+        public string Installation;         // version client installée sur ce PC (T-117) : son dossier ; "" si seuls des restes ; null si rien
     }
 
     // Lecture de l'état (toutes les 20 secondes, 2 pendant un démarrage) et mise à jour des pages.
@@ -45,6 +46,7 @@ namespace VenteWebAtelier
             string statut = Execution.Lire(Depot.Git("status --porcelain"));
             if (statut != null) e.Modifies = statut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Length;
             e.Comptes = LireComptes(out e.Appairages);
+            e.Installation = LireInstallation();
             return e;
         }
 
@@ -58,6 +60,7 @@ namespace VenteWebAtelier
             AppliquerZero(connu);
             AppliquerOutil();
             AppliquerGitHub(e, connu);
+            AppliquerEffacer(e, connu);
             Patienter(occupe || !connu || DevEnDemarrage());
             minuteur.Interval = AppliDemarre() ? 2000 : 20000;
             AjusterLargeur();

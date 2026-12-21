@@ -2,6 +2,14 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 21/12/2026 — T-117 : effacer une version client installée sur ce PC — agent : Claude Code (Opus 5.5)
+
+**Fait** : l’atelier montre « Effacer l’installation de ce PC » quand une version client y est installée (cas de `Dist/entreprise-test`, verrouillé par ses services). Après confirmation et l’accord de Windows, `tools/atelier/desinstaller.ps1` retire services, tunnel, sauvegarde automatique, pare-feu, certificat, raccourci, `C:\ProgramData\VenteWeb` (toutes les bases) puis le dossier. Outil du concepteur, jamais livré au magasin.
+
+**Vérifié** : revue C# et PowerShell (ecc) : nouvelles tentatives d’effacement réellement faites (erreurs de `rd` non fatales), dossier refusé s’il n’est pas un dossier `app` avec sa version ou s’il contient le dossier de l’outil, un dossier système ou utilisateur ; code de sortie et compte rendu sûrs après élévation ; « Rien à effacer » si rien n’est installé ; état relu au clic. Script analysé (0 erreur), atelier et fenêtre du magasin compilés. Script jamais lancé par l’agent.
+
+**Décisions** : H91. Aucune dépendance ajoutée.
+
 ## 21/12/2026 — T-116 : la mise à jour se termine seule, accueil compréhensible — agent : Claude Code (Opus 5.5)
 
 **Fait** : après l’exe, « Gestion du magasin » termine seule la mise à jour (base, services, redémarrage), sans bouton, une fois par ouverture ; jamais sans premier administrateur ni avec un problème bloquant. Accueil : « Que voulez-vous faire ? » et un choix par besoin, avec ce à quoi il sert : Installer l’application (seulement s’il reste à faire ; sinon « Terminer la mise à jour » si interrompue), Ouvrir l’application, Réparer un problème, Sauvegardes, Guide. « Réinstaller l’application » (ventes gardées) en bas de « Réparer un problème ». Textes, messages et LISEZ-MOI renommés.

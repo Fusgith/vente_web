@@ -35,7 +35,7 @@ namespace VenteWebAtelier
             accueil = new Control[]
             {
                 new Intitule("Tableau de bord", "Que voulez-vous faire ? Chaque choix ouvre ses étapes, dans l'ordre.", null),
-                tuileEssayer, tuileLivrer, tuileGitHub
+                tuileEssayer, tuileLivrer, tuileGitHub, ConstruireEffacer()
             };
         }
 
