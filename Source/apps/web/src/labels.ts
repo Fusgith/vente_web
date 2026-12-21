@@ -23,6 +23,7 @@ import { mineLabels } from './labels-mine.js';
 import { importsLabels } from './labels-imports.js';
 import { productsLabels } from './labels-products.js';
 import { pushLabels } from './labels-push.js';
+import { totpLabels } from './labels-totp.js';
 import { refundLabels } from './labels-refund.js';
 import { registerLabels } from './labels-register.js';
 import { requestsLabels } from './labels-requests.js';
@@ -59,7 +60,7 @@ export const labels = {
       `${min} caractères au moins, différent de celui donné par l’admin.`,
     /** Shown once the API asks for the TOTP code: outside the shop (RG-USR-04). */
     remoteNotice:
-      'Accès depuis l’extérieur du magasin : saisissez aussi le code de votre application d’authentification.',
+      'Accès depuis l’extérieur du magasin : saisissez aussi le code à 6 chiffres de votre application d’authentification (Google ou Microsoft Authenticator). Vous ne l’avez jamais associée ? Connectez-vous d’abord dans le magasin, puis « Double authentification ».',
     signIn: 'Se connecter',
     signingIn: 'Connexion…',
     /** The owner's first password, chosen with the admin's one-time code (RG-USR-10). */
@@ -369,6 +370,7 @@ export const labels = {
   codes: codesLabels,
   requests: requestsLabels,
   push: pushLabels,
+  totp: totpLabels,
   /** The salesperson's quotes and orders (T-035b). */
   mine: mineLabels,
 

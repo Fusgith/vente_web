@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 21/12/2026 — Écran « Double authentification » (T-112) — agent : Claude Code (Opus 5.5)
+
+**Fait** : le code de l’application d’authentification était demandé au boss et à l’admin hors du magasin (RG-USR-04), mais aucun écran ne permettait de l’associer : seule l’API savait le faire. Nouveau panneau « Double authentification » dans leurs écrans : clé groupée par 4 et lien `otpauth://`, puis le premier code à 6 chiffres active ; « Changer de téléphone » demande l’ancien code. Hors du magasin ou connecté par PIN, il explique seulement. Le message de connexion à distance dit maintenant quoi faire si l’application n’a jamais été associée. Chez le boss, le panneau vient après les demandes (H53).
+
+**Vérifié** : types, lint, tests web (330, dont 4 nouveaux).
+
+**Décisions** : H87 ; aucune dépendance ajoutée (pas de QR code).
+
+**Reste** : erreurs signalées sur un PC neuf (lancer l’essai, construire la version) : texte des erreurs attendu.
+
 ## 21/12/2026 — Contrôle complet et mise à jour de sécurité — agent : Claude Code (Opus 5.5)
 
 **Fait** : contrôle complet (construction, types, lint, 902 tests, secrets) : tout passe. L’audit des dépendances signalait 28 failles ; celles exposées au réseau du magasin sont corrigées en restant dans les versions déjà autorisées : fastify 5.12.10, @fastify/rate-limit 11.3, zod 4.6.7, engine.io 6.6.13, fast-uri, ip-address, semver. socket.io-adapter fige `ws` en 8.21 : un `overrides` de `pnpm-workspace.yaml` impose 8.23.4 (même version majeure).

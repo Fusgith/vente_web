@@ -8,6 +8,7 @@ import { StationsPanel } from '../admin/StationsPanel.js';
 import { errorMessage } from '../api/error-message.js';
 import { useAuth } from '../auth/context.js';
 import { switchableRoles } from '../auth/roles.js';
+import { TotpPanel } from '../auth/TotpPanel.js';
 import { useIdleLock } from '../auth/useIdleLock.js';
 import { DeliveryWorkspace } from '../delivery/DeliveryWorkspace.js';
 import { ROLE_CHAPTER } from '../guide/chapters.js';
@@ -139,12 +140,13 @@ function Shell({ me, children }: Omit<AppShellProps, 'realtime'>) {
 
   return (
     <Frame workspace={activeRole} name={labels.workspaces[activeRole].title} controls={controls}>
-      {children ?? <Workspace role={activeRole} userId={me.user.id} />}
+      {children ?? <Workspace role={activeRole} me={me} />}
     </Frame>
   );
 }
 
-function Workspace({ role, userId }: { role: Role; userId: string }) {
+function Workspace({ role, me }: { role: Role; me: AuthMe }) {
+  const userId = me.user.id;
   if (role === 'sales') return <SalesWorkspace />;
   if (role === 'cashier') {
     // One scrolling column: inside the frame's fixed height the workspace would shrink under
@@ -201,6 +203,8 @@ function Workspace({ role, userId }: { role: Role; userId: string }) {
         <header className="mx-auto mt-8 w-full max-w-4xl px-4">
           <h1 className="type-title">{labels.workspaces.admin.title}</h1>
         </header>
+        {/* RG-USR-04 (T-112): the admin's own authenticator, for access from outside the shop. */}
+        <TotpPanel me={me} />
         {/* Annexe B, RG-USR-06: the admin manages the accounts, never deletes one. */}
         <AccountsPanel />
         {/* RG-IMP-08: the admin imports the catalog too, never an inventory. */}
@@ -230,6 +234,8 @@ function Workspace({ role, userId }: { role: Role; userId: string }) {
       <DiscountRequestsPanel editable />
       {/* H67, ⚠️ H76: the credits the conditions refused, asked by the register. */}
       <CreditRequestsPanel editable />
+      {/* RG-USR-04 (T-112): the owner's own authenticator, after the requests (H53), for access from outside the shop. */}
+      <TotpPanel me={me} />
       {/* RG-DSH-01 à 04: the period's figures, the live queues, the products under threshold. */}
       <Dashboard live />
       {/* RG-CAI-04/05: the day's registers. */}

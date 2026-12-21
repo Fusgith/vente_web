@@ -4,6 +4,8 @@ import {
   type AuthMe,
   type LoginBody,
   type Role,
+  type TotpEnrolment,
+  totpEnrolmentSchema,
 } from '@vente-web/shared';
 
 import { readStationKey } from '../station-key.js';
@@ -37,5 +39,19 @@ export const authApi = {
   /** The owner chooses their password with the admin's one-time code; no session opens (RG-USR-10). */
   async activate(body: ActivateBody): Promise<void> {
     await apiRequest('/auth/activate', { method: 'POST', body });
+  },
+
+  /** Starts pairing an authenticator app, in the shop only; the current code to replace one. */
+  async startTotp(code?: string): Promise<TotpEnrolment> {
+    const body = code === undefined ? {} : { code };
+    return parseResponse(
+      totpEnrolmentSchema,
+      await apiRequest('/auth/totp', { method: 'POST', body }),
+    );
+  },
+
+  /** The app's first code proves it holds the key: double authentication is on (RG-USR-04). */
+  async confirmTotp(code: string): Promise<void> {
+    await apiRequest('/auth/totp/confirm', { method: 'POST', body: { code } });
   },
 };
