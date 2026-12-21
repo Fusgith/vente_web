@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 21/12/2026 — Contrôle complet et mise à jour de sécurité — agent : Claude Code (Opus 5.5)
+
+**Fait** : contrôle complet (construction, types, lint, 902 tests, secrets) : tout passe. L’audit des dépendances signalait 28 failles ; celles exposées au réseau du magasin sont corrigées en restant dans les versions déjà autorisées : fastify 5.12.10, @fastify/rate-limit 11.3, zod 4.6.7, engine.io 6.6.13, fast-uri, ip-address, semver. socket.io-adapter fige `ws` en 8.21 : un `overrides` de `pnpm-workspace.yaml` impose 8.23.4 (même version majeure).
+
+**Vérifié** : construction, types, lint et toute la suite (902 tests) après la mise à jour.
+
+**Décisions** : aucune dépendance ajoutée.
+
+**Reste** : 12 alertes dans des outils de construction (Prisma, ESLint) ou dans exceljs (import lu en mémoire, rien n’est écrit sur le disque). Trouvé : l’application n’a aucun écran pour associer l’Authenticator du boss et de l’admin ; sans lui, leur accès hors du magasin est impossible (RG-USR-04) → T-112.
+
 ## 20/12/2026 — T-111 : l’installation règle ses blocages — agent : Claude Code (Opus 5.5)
 
 **Fait** : « Vérifier ce PC » ne bloque plus l’installation pour un port pris, un dossier sur clé USB ou des clés OVH absentes : il dit « Réglé par l’installation ». L’installateur prend des ports libres (base 15432+, API 13000+, web 443/80 sinon 8443/8080+) et les écrit dans le `.env` ; Caddy, l’API, la sauvegarde, la restauration et la fenêtre les suivent ; l’adresse affichée porte le port s’il n’est pas l’usuel. Dossier sur clé, partage ou sous `C:\Users` : copié dans `C:\VenteWeb\<nom>`. Domaine sans clés OVH : réseau local. Port 53 pris : pas de DNS local, avec le message pour la box. Version Mac : mêmes ports libres au démarrage, aucun port ne la bloque.

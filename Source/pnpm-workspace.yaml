@@ -8,3 +8,7 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+
+# socket.io-adapter pins ws ~8.21, which carries a pong DoS fixed in 8.23 (audit, 21/12/2026).
+overrides:
+  'ws@<8.23.0': '^8.23.4'
