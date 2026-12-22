@@ -2,6 +2,14 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 22/12/2026 — T-118 : retirer un magasin de la liste de l’outil de distribution — agent : Claude Code (Opus 5.5)
+
+**Fait** : la liste « Magasin » de l’outil vient des fiches de `Dist/.outil/clients/` (dossier caché, gardé exprès pour reconstruire un magasin), pas des installations : effacer les dossiers visibles de `Dist` ne la vidait pas. Nouveau bouton « Retirer ce magasin de la liste », visible quand un magasin est choisi : après confirmation, il efface sa fiche (paramètres, clés, logo) et le chantier de sa dernière construction (`Dist/.construction/<nom>`, ~0,7 Go) ; refusé pendant une construction ; les exe livrés et `Dist/.telechargements` restent.
+
+**Vérifié** : syntaxe du serveur et du script de la page, Prettier, ESLint. Bouton non essayé par l’agent (il efface des fiches réelles, avec leurs clés).
+
+**Décisions** : aucune hypothèse ; aucune dépendance ajoutée.
+
 ## 21/12/2026 — T-117 : effacer une version client installée sur ce PC — agent : Claude Code (Opus 5.5)
 
 **Fait** : l’atelier montre « Effacer l’installation de ce PC » quand une version client y est installée (cas de `Dist/entreprise-test`, verrouillé par ses services). Après confirmation et l’accord de Windows, `tools/atelier/desinstaller.ps1` retire services, tunnel, sauvegarde automatique, pare-feu, certificat, raccourci, `C:\ProgramData\VenteWeb` (toutes les bases) puis le dossier. Outil du concepteur, jamais livré au magasin.

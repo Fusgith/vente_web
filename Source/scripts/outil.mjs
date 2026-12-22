@@ -5,7 +5,7 @@
 // versioned: it holds secrets).
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -147,6 +147,24 @@ function build(body, response) {
   next();
 }
 
+/**
+ * Takes a shop off the list (T-118): its saved parameters and logo, and what its last build left in
+ * Dist/.construction. The installers already built and handed over stay in Dist/.
+ */
+function removeClient(slug) {
+  const client = clients().find((entry) => entry.slug === slug);
+  if (!client) return [`Magasin introuvable : ${slug}`];
+  if (building) return ['Une construction est en cours : attendez qu’elle finisse.'];
+  const construction = join(distRoot, '.construction');
+  for (const path of [
+    join(construction, slug),
+    join(construction, `${slug}-programme.exe`),
+    join(clientsDir, slug),
+  ])
+    rmSync(path, { recursive: true, force: true, maxRetries: 3 });
+  return [];
+}
+
 function reply(response, status, body) {
   response.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
@@ -208,6 +226,10 @@ const server = createServer(async (request, response) => {
           savePng(body[size], join(appLogoDir, `icon-${size}.png`)),
         );
         return reply(response, saved ? 200 : 422, state());
+      }
+      case '/retirer': {
+        const problems = removeClient(String(body.dossier ?? ''));
+        return reply(response, problems.length > 0 ? 422 : 200, { problems, ...state() });
       }
       case '/ouvrir': {
         const client = clients().find((entry) => entry.slug === String(body.dossier ?? ''));

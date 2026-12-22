@@ -305,6 +305,7 @@
               Construire l’installation
             </button>
             <button type="button" id="open-build" hidden>Montrer l’installation construite</button>
+            <button type="button" id="remove-client" hidden>Retirer ce magasin de la liste</button>
           </div>
           <p id="build-msg" class="note" hidden></p>
           <pre id="build-log" hidden aria-live="polite"></pre>
@@ -441,6 +442,7 @@
         $('client-logo-file').value = '';
         setImage('client-logo', client?.logoClient ?? null);
         $('open-build').hidden = !client?.built;
+        $('remove-client').hidden = !client;
         $('build-msg').hidden = true;
         $('build-log').hidden = true;
       }
@@ -562,6 +564,30 @@
       $('open-build').addEventListener('click', () =>
         call('/ouvrir', { dossier: $('client').value }),
       );
+      $('remove-client').addEventListener('click', async () => {
+        const client = state.clients.find((entry) => entry.slug === $('client').value);
+        if (!client) return;
+        const ok = confirm(
+          `Retirer « ${client.nom} » de la liste ?\n\n` +
+            'Ses paramètres (clés comprises), son logo et le dossier de sa dernière construction ' +
+            'seront effacés. Les fichiers « Installation.exe » déjà construits restent dans Dist.\n\n' +
+            'Ce n’est pas réversible.',
+        );
+        if (!ok) return;
+        try {
+          const { ok: done, data } = await call('/retirer', { dossier: client.slug });
+          if (data?.clients) state = data;
+          render();
+          fill(state.clients.find((entry) => entry.slug === $('client').value));
+          show(
+            'build-msg',
+            done ? `« ${client.nom} » est retiré de la liste.` : (data?.problems ?? []).join(' '),
+            done ? '' : 'error',
+          );
+        } catch (error) {
+          show('build-msg', `L’outil ne répond plus : ${error.message}`, 'error');
+        }
+      });
       $('illimitee').addEventListener('change', (event) => setUnlimited(event.target.checked));
 
       load().catch(() =>
