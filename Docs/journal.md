@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 23/12/2026 — T-120 : le magasin sur Mac ne reste plus à moitié arrêté — agent : Claude Code (Opus 5.6)
+
+**Fait** : sur le Mac M1, la connexion donnait « Erreur interne du serveur. », puis « Serveur injoignable. ». Défaut trouvé : le numéro de processus noté pour l’API était celui du shell qui la lance, donc « Arrêter le magasin » coupait la base et laissait l’API en marche sans elle. Les programmes sont maintenant reconnus par leur ligne de commande, arrêtés de force après 5 secondes, et lancés dans leur propre session pour survivre à la fermeture de la fenêtre. Chaque démarrage arrête d’abord les restes, ceux de l’ancienne version compris. « En marche » veut dire base, API et serveur web ensemble. Une application remplacée pendant que le magasin tourne est mise à jour à l’ouverture.
+
+**Vérifié** : défaut reproduit ici ; huit cas de démarrage et d’arrêt simulés avec de faux programmes sous Git Bash (arrêt complet, Caddy qui traîne, API orpheline, Caddy mort, numéro de la base repris par un autre programme, nouvelle version) ; revue ecc. **Pas encore vérifié sur le Mac** : le lien entre ce défaut et les deux messages est déduit, sans les journaux du Mac.
+
+**Reste** : reconstruire la version Mac et l’essayer sur le M1. Si l’erreur revient : lire `VenteWeb/journaux/api.log` du Mac.
+
+**Décisions** : aucune hypothèse ; aucune dépendance ajoutée.
+
 ## 23/12/2026 — T-119 : la version Mac n’est plus prise pour une application Intel — agent : Claude Code (Opus 5.6)
 
 **Fait** : premier essai sur un vrai Mac (M1) : macOS affiche « Fin de la prise en charge des apps basées sur Intel ». Cause : le programme de l’application est un script, et macOS lance ces applications sous Rosetta par défaut. `Info.plist` déclare maintenant la puce Apple (`LSArchitecturePriority` arm64, `LSRequiresNativeExecution`), le lanceur force arm64, et l’identifiant de l’application change (`mg.venteweb.mac.…`) car macOS garde en mémoire l’ancien classement.

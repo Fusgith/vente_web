@@ -72,11 +72,11 @@ run_checks() {
   api="$(env_get API_PORT)"
   https="$(env_get HTTPS_PORT)"
   http="$(env_get HTTP_PORT)"
-  check_port "$PG_PORT" "$(head -1 "$DATA/pgdata/postmaster.pid" 2>/dev/null)"
+  check_port "$PG_PORT" "$(pg_pid)"
   check_port "${api:-13000}" "$(pid_of api)"
   check_port "${https:-443}" "$(pid_of caddy)"
   check_port "${http:-80}" "$(pid_of caddy)"
-  if api_healthy; then
+  if shop_up; then
     add_check 1 "Magasin" "en marche, $(shop_url localhost) sur ce Mac"
   else
     add_check 0 "Magasin" "arrêté" "Cliquez « Démarrer »." start

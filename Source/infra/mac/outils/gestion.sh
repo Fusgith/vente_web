@@ -45,6 +45,7 @@ action_start() {
     MSG="Le magasin est en marche."
     return 0
   fi
+  stop_shop # nothing left half running behind a window that says « arrêté »
   dlg_buttons "Le magasin n'a pas démarré. $FAIL" "OK" >/dev/null
   MSG="Le magasin n'a pas démarré."
   return 1
@@ -81,7 +82,7 @@ action_save() {
 
 # Leaving the window: the shop keeps serving the tablets unless the user stops it.
 close_window() {
-  api_healthy || exit 0
+  shop_up || exit 0
   [ "$(dlg_buttons "Le magasin reste en marche pour les tablettes et les autres postes. Rouvrez cette application pour l'arrêter ou le gérer." "Arrêter le magasin" "Laisser en marche")" = "Arrêter le magasin" ] &&
     stop_shop
   exit 0
@@ -95,11 +96,11 @@ if [ "$BLOCKED" = 1 ]; then
   [ "$BLOCKED" = 1 ] && exit 0
 fi
 MSG=""
-api_healthy || action_start
-api_healthy && [ -n "$MSG" ] && open "$(shop_url localhost)"
+{ shop_up && version_applied; } || action_start
+shop_up && [ -n "$MSG" ] && open "$(shop_url localhost)"
 
 while :; do
-  if api_healthy; then
+  if shop_up; then
     STATE="Le magasin est en marche. Sur ce Mac : $(shop_url localhost)"
     CHOICES=("$A_OPEN" "$A_ADDRESS" "$A_SAVE" "$A_CHECK" "$A_GUIDE" "$A_STOP")
   else

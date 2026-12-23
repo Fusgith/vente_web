@@ -70,20 +70,39 @@ lan_ip() {
 
 pg() { local program="$1"; shift; "$APP/pgsql/bin/$program" "$@"; }
 
-# Our own processes only, by the pid we wrote: never another program that took the same port.
-pid_of() { cat "$DATA/$1.pid" 2>/dev/null; }
-is_alive() {
-  local pid
-  pid="$(pid_of "$1")"
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+# Our own processes only, found by their command line, which names this shop's .env (T-120): a pid
+# written in a file named a shell instead of the API, or another program after a restart of the Mac.
+# One pid per line: the backups have two, the loop and the backup under way.
+pid_of() {
+  local env_re
+  env_re="$(printf '%s' "$ENV_FILE" | sed 's/[][\.*^$+?(){}|]/\\&/g')"
+  case "$1" in
+    api) pgrep -U "$(id -u)" -f "env-file=$env_re api/dist/index\.js" ;;
+    caddy) pgrep -U "$(id -u)" -f "caddy run .*envfile $env_re" ;;
+    sauvegarde) pgrep -U "$(id -u)" -f "$env_re .*scripts/sauvegarde\.mjs" ;;
+  esac
 }
+is_alive() { [ -n "$(pid_of "$1")" ]; }
 
 api_healthy() {
   local port
   port="$(env_get API_PORT)"
   [ -n "$port" ] && curl -fsS -o /dev/null -m 3 "http://127.0.0.1:$port/healthz"
 }
-pg_running() { [ -f "$DATA/pgdata/PG_VERSION" ] && pg pg_ctl -D "$DATA/pgdata" status >/dev/null 2>&1; }
+# PostgreSQL keeps its own pid file; after a sudden stop of the Mac, another program may have that pid.
+pg_pid() { head -1 "$DATA/pgdata/postmaster.pid" 2>/dev/null; }
+pg_running() {
+  local pid
+  pid="$(pg_pid)"
+  [ -n "$pid" ] || return 1
+  case "$(ps -ww -p "$pid" -o args= 2>/dev/null)" in *postgres*"$DATA/pgdata"*) return 0 ;; esac
+  return 1
+}
+
+# The whole shop: the base, the API and the web server. One of them alone is a shop to restart.
+shop_up() { pg_running && is_alive caddy && ! port_free "$(env_get HTTPS_PORT)" && api_healthy; }
+# False once the .app was replaced by another version: the running programs are still the old ones.
+version_applied() { [ "$(cat "$SRC/version.txt" 2>/dev/null)" = "$(cat "$DATA/version-installee.txt" 2>/dev/null)" ]; }
 
 # Folders, link to the application, .env and its secrets; FAIL says what went wrong.
 prepare_folders() {
@@ -147,6 +166,11 @@ create_base() {
 
 start_base() {
   pg_running && return 0
+  # PostgreSQL refuses to start while the pid it left belongs to a living program, whichever it is.
+  case "$(ps -ww -p "$(pg_pid)" -o args= 2>/dev/null)" in
+    "" | *postgres*) ;;
+    *) rm -f "$DATA/pgdata/postmaster.pid" ;;
+  esac
   # The port on the command line wins over postgresql.conf, written once at creation.
   pg pg_ctl -D "$DATA/pgdata" -o "-p $PG_PORT" -l "$LOGS/postgresql.log" -w -t 60 start >/dev/null 2>&1 || {
     FAIL="La base ne démarre pas (journal : $LOGS/postgresql.log)."
@@ -192,61 +216,74 @@ SQL
   printf '%s' "$version" >"$DATA/version-installee.txt"
 }
 
-# The API, Caddy and the backups keep running once this window is closed (nohup).
+# launch <log> <program> <arguments…>: a program that outlives this window. In a session of its own:
+# macOS may stop everything left in an application's process group when that application quits.
+launch() {
+  "$NODE" -e '
+    const [log, program, ...args] = process.argv.slice(1);
+    const out = require("node:fs").openSync(log, "a");
+    const options = { detached: true, stdio: ["ignore", out, out] };
+    require("node:child_process").spawn(program, args, options).unref();
+  ' "$@" 2>>"$1"
+}
+
 start_services() {
   export VW_APP="$APP" VW_DATA="$DATA" PGPORT="$PG_PORT"
   if ! is_alive api; then
-    (cd "$APP" && nohup "$NODE" --env-file="$ENV_FILE" api/dist/index.js >>"$LOGS/api.log" 2>&1 &
-      echo $! >"$DATA/api.pid")
+    (cd "$APP" && launch "$LOGS/api.log" "$NODE" --env-file="$ENV_FILE" api/dist/index.js)
   fi
   if ! is_alive caddy; then
-    nohup "$APP/caddy/caddy" run --adapter caddyfile --config "$APP/caddy/Caddyfile-local" \
-      --envfile "$ENV_FILE" >>"$LOGS/caddy.log" 2>&1 &
-    echo $! >"$DATA/caddy.pid"
+    launch "$LOGS/caddy.log" "$APP/caddy/caddy" run --adapter caddyfile \
+      --config "$APP/caddy/Caddyfile-local" --envfile "$ENV_FILE"
   fi
   if ! is_alive sauvegarde; then
     # Every 15 minutes, like the Windows scheduled task (T-081).
-    nohup /bin/bash -c 'while :; do "$0" --env-file="$1" "$2"; sleep 900; done' \
-      "$NODE" "$ENV_FILE" "$APP/scripts/sauvegarde.mjs" >>"$LOGS/sauvegarde-boucle.log" 2>&1 &
-    echo $! >"$DATA/sauvegarde.pid"
+    launch "$LOGS/sauvegarde-boucle.log" /bin/bash -c \
+      'while :; do "$0" --env-file="$1" "$2"; sleep 900; done' \
+      "$NODE" "$ENV_FILE" "$APP/scripts/sauvegarde.mjs"
   fi
   local try
   for try in $(seq 1 30); do
     api_healthy && break
-    is_alive api || break
     sleep 1
+    is_alive api || break
   done
   if ! api_healthy; then
     FAIL="L'application ne répond pas (journal : $LOGS/api.log)."
     return 1
   fi
-  sleep 1
-  is_alive caddy && return 0
+  for try in $(seq 1 10); do
+    shop_up && return 0
+    sleep 1
+    is_alive caddy || break
+  done
   FAIL="Le serveur web ne démarre pas (journal : $LOGS/caddy.log)."
   return 1
 }
 
+# From a clean state each time: whatever a half-stopped shop or an older version left is stopped first.
 start_shop() {
   FAIL=""
   notify "Démarrage du magasin…"
+  stop_shop
   prepare_folders && create_base && start_base && update_base && start_services
 }
 
+# Caddy waits for the tablets' open connections before it ends: 5 seconds, then it is stopped for good.
 stop_one() {
-  local pid
-  pid="$(pid_of "$1")"
-  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-    kill "$pid" 2>/dev/null
-    for _ in 1 2 3 4 5; do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-  fi
-  rm -f "$DATA/$1.pid"
+  rm -f "$DATA/$1.pid" # written by versions before T-120
+  is_alive "$1" || return 0
+  kill $(pid_of "$1") 2>/dev/null
+  for _ in 1 2 3 4 5; do is_alive "$1" || return 0; sleep 1; done
+  kill -9 $(pid_of "$1") 2>/dev/null
 }
 
 stop_shop() {
   stop_one sauvegarde
   stop_one caddy
   stop_one api
-  pg_running && pg pg_ctl -D "$DATA/pgdata" -m fast -w stop >/dev/null 2>&1
+  # Not through the link: it may still point to an .app that was moved or deleted.
+  pg_running && "$SRC/pgsql/bin/pg_ctl" -D "$DATA/pgdata" -m fast -w stop >/dev/null 2>&1
 }
 
 # Caddy's own authority, which Safari must trust once for https://localhost.
