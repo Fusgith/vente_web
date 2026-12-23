@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 23/12/2026 — T-119 : la version Mac n’est plus prise pour une application Intel — agent : Claude Code (Opus 5.6)
+
+**Fait** : premier essai sur un vrai Mac (M1) : macOS affiche « Fin de la prise en charge des apps basées sur Intel ». Cause : le programme de l’application est un script, et macOS lance ces applications sous Rosetta par défaut. `Info.plist` déclare maintenant la puce Apple (`LSArchitecturePriority` arm64, `LSRequiresNativeExecution`), le lanceur force arm64, et l’identifiant de l’application change (`mg.venteweb.mac.…`) car macOS garde en mémoire l’ancien classement.
+
+**Vérifié** : architecture lue dans chaque programme Mac : Node, Caddy et argon2 en arm64, les 193 fichiers PostgreSQL en arm64 + Intel ; aucun n’est Intel seul. `Info.plist` et lanceur analysés sans erreur. **Pas encore vérifié sur le Mac** : des développeurs rapportent que ces clés ne suffisent pas toujours.
+
+**Reste** : reconstruire la version Mac et l’ouvrir sur le M1. Si l’avis revient : fournir un petit programme arm64 compilé à la place du script.
+
+**Décisions** : aucune dépendance ajoutée.
+
 ## 22/12/2026 — T-118 : retirer un magasin de la liste de l’outil de distribution — agent : Claude Code (Opus 5.5)
 
 **Fait** : la liste « Magasin » de l’outil vient des fiches de `Dist/.outil/clients/` (dossier caché, gardé exprès pour reconstruire un magasin), pas des installations : effacer les dossiers visibles de `Dist` ne la vidait pas. Nouveau bouton « Retirer ce magasin de la liste », visible quand un magasin est choisi : après confirmation, il efface sa fiche (paramètres, clés, logo) et le chantier de sa dernière construction (`Dist/.construction/<nom>`, ~0,7 Go) ; refusé pendant une construction ; les exe livrés et `Dist/.telechargements` restent.
