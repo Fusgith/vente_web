@@ -8,9 +8,9 @@ Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-c
 
 **Vérifié** : erreur reproduite à l’identique avec la version livrée, puis disparue. Scripts du Mac rejoués à partir de l’état du Mac de l’utilisateur (version notée comme installée, base vide) : base réparée, compte créé ; API scellée comme à la livraison : connexion acceptée, choix du mot de passe demandé. Nouveau test automatique, 909 tests passés. **Pas encore vérifié sur le Mac** : fenêtres simulées, programmes Windows à la place de ceux du Mac.
 
-**Reste** : reconstruire la version Mac et l’ouvrir sur le M1. Proposé, sans réponse : une version d’essai en un seul programme, sur le modèle de process_creator.
+**Reste** : reconstruire la version Mac et l’ouvrir sur le M1.
 
-**Décisions** : aucune hypothèse ; aucune dépendance ajoutée.
+**Décisions** : H92 (utilisateur) : l’essai garde un serveur et des postes clients sur le même réseau ; la version d’essai en un seul programme, sur le modèle de process_creator, est abandonnée. Aucune dépendance ajoutée.
 
 ## 24/12/2026 — T-121 : l’installation Windows crée enfin sa base — agent : Claude Code (Opus 5.6)
 
