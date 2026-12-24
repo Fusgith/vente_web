@@ -19,6 +19,7 @@ APP_TITLE="$(cat "$RES/nom.txt" 2>/dev/null)"
 . "$OUTILS/dialogues.sh"
 . "$OUTILS/serveur.sh"
 . "$OUTILS/verifier.sh"
+. "$OUTILS/installation.sh"
 
 A_OPEN="Ouvrir l'application"
 A_START="Démarrer le magasin"
@@ -29,14 +30,10 @@ A_CHECK="Vérifier"
 A_SAVE="Sauvegarder maintenant"
 A_GUIDE="Guide d'utilisation"
 
-# Run from a download, macOS moves the .app to a hidden read-only place: it must be moved first.
-case "$BUNDLE" in
-  */AppTranslocation/*)
-    dlg_buttons "Glissez d'abord « $(basename "$BUNDLE") » dans le dossier Applications, puis ouvrez-la de nouveau depuis ce dossier." "OK" >/dev/null
-    exit 0
-    ;;
-esac
-# The user allowed this application once (clic droit > Ouvrir): its programs are allowed too.
+# One window at a time, and always the application installed in Applications (T-125).
+close_other_windows
+install_app
+# The user allowed this application once (« Ouvrir quand même »): its programs are allowed too.
 xattr -dr com.apple.quarantine "$BUNDLE" 2>/dev/null
 
 action_start() {

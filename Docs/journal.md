@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 24/12/2026 — T-125 : l’application Mac s’installe et se met à jour seule — agent : Claude Code (Opus 5.6)
+
+**Fait** : sur le Mac, l’utilisateur ouvre le `.zip` puis l’application, c’est tout. Elle ferme l’ancienne fenêtre, prend la place de l’ancienne version dans Applications, puis arrête le magasin, sauvegarde, met la base à jour et relance. Un fichier plus ancien ne remplace jamais une version plus récente ; une copie ratée laisse l’ancienne application intacte ; une application abîmée se répare en rouvrant le `.zip`. Notice du Mac réécrite.
+
+**Vérifié** : vrais scripts du Mac rejoués sous Windows avec des programmes simulés : première installation, mise à jour magasin ouvert, fichier plus ancien, même version, application déplacée, refus de macOS, copie ratée, application abîmée, `.zip` incomplet, fenêtre d’un autre logiciel laissée ouverte, nom avec accents, apostrophe et barre. **Pas vérifié sur un vrai Mac.**
+
+**Reste** : reconstruire la version Mac et l’ouvrir sur le M1, sans rien arrêter avant. macOS demandera encore « Ouvrir quand même » une fois par fichier reçu : seule une application signée (compte Apple payant) l’évite.
+
+**Décisions** : H93.
+
 ## 24/12/2026 — T-124 : date et heure dans le nom des fichiers construits — agent : Claude Code (Opus 5.6)
 
 **Fait** : chaque construction donne `<Nom> - Installation 2026-12-24 08h39.exe` et, pour le Mac, `<nom-simplifié>-mac-2026-12-24-08h39.zip`. La date et l’heure sont celles de la version écrite dans l’application, les mêmes pour les deux fichiers. Une construction n’écrase plus la précédente ; l’outil de distribution nomme et ouvre la plus récente, et reconnaît encore les fichiers sans date.

@@ -101,8 +101,8 @@ pg_running() {
 
 # The whole shop: the base, the API and the web server. One of them alone is a shop to restart.
 shop_up() { pg_running && is_alive caddy && ! port_free "$(env_get HTTPS_PORT)" && api_healthy; }
-# False once the .app was replaced by another version: the running programs are still the old ones.
-version_applied() { [ "$(cat "$SRC/version.txt" 2>/dev/null)" = "$(cat "$DATA/version-installee.txt" 2>/dev/null)" ]; }
+# False once the .app was replaced or moved: the running programs are still the old ones.
+version_applied() { [ "$APP" -ef "$SRC" ] && [ "$(cat "$SRC/version.txt" 2>/dev/null)" = "$(cat "$DATA/version-installee.txt" 2>/dev/null)" ]; }
 
 # Folders, link to the application, .env and its secrets; FAIL says what went wrong.
 prepare_folders() {

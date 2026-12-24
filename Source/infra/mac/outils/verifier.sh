@@ -59,7 +59,7 @@ run_checks() {
     add_check 1 "Fichiers de l'application" "complets"
   else
     add_check 0 "Fichiers de l'application" "il manque$missing" \
-      "Téléchargez de nouveau l'application et remplacez-la dans le dossier Applications."
+      "Ouvrez de nouveau le fichier .zip reçu, puis l'application qu'il contient : elle se répare seule."
   fi
   if "$NODE" --version >/dev/null 2>&1 && "$SRC/pgsql/bin/pg_ctl" --version >/dev/null 2>&1 &&
     "$SRC/caddy/caddy" version >/dev/null 2>&1; then

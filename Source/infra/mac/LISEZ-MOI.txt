@@ -10,17 +10,16 @@ Ce qu'il faut
 Installer
 ---------
 1. Double-cliquez sur le fichier .zip reçu : il donne « __APP__ » et ce fichier.
-2. Glissez « __APP__ » dans le dossier Applications.
-3. La première fois seulement : clic droit (ou Ctrl + clic) sur l'application, puis « Ouvrir »,
-   puis « Ouvrir » encore. Si macOS refuse, allez dans Réglages > Confidentialité et sécurité
-   et cliquez « Ouvrir quand même ».
-4. La fenêtre de gestion vérifie le Mac puis démarre le magasin. Elle demande :
+2. Double-cliquez sur « __APP__ ». Elle s'installe seule dans le dossier Applications.
+   Si macOS refuse de l'ouvrir : Réglages > Confidentialité et sécurité, tout en bas, cliquez
+   « Ouvrir quand même ». macOS le demande une fois pour chaque fichier reçu.
+3. La fenêtre de gestion vérifie le Mac puis démarre le magasin. Elle demande :
    - votre mot de passe de session, pour que Safari approuve le certificat du magasin ;
    - l'identifiant et le nom du premier administrateur. Notez le mot de passe provisoire
      affiché : il ne sera plus montré.
    Si macOS demande d'autoriser les connexions entrantes, cliquez « Autoriser » : c'est ce qui
    permet aux tablettes de joindre ce Mac.
-5. L'application s'ouvre dans le navigateur, à https://localhost.
+4. L'application s'ouvre dans le navigateur, à https://localhost.
 
 Essayer sur ce Mac seul
 -----------------------
@@ -50,8 +49,11 @@ Time Machine ou un disque externe.
 
 Mettre à jour
 -------------
-Remplacez l'application dans le dossier Applications par la nouvelle, puis ouvrez-la. Les
-données (dossier VenteWeb) restent ; une sauvegarde est faite avant la mise à jour.
+Comme pour installer : double-cliquez sur le nouveau .zip, puis sur l'application. Rien à arrêter
+ni à remplacer : elle ferme l'ancienne, prend sa place, sauvegarde les données, les met à jour et
+relance le magasin. Les données (dossier VenteWeb) restent.
+Ensuite, ouvrez toujours l'application depuis le dossier Applications ; le .zip et ce qu'il a
+donné peuvent aller à la corbeille.
 
 Désinstaller
 ------------
