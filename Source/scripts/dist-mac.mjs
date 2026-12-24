@@ -3,7 +3,7 @@
 // The distribution tool (scripts/outil.mjs) runs it after dist.mjs when « Aussi la version Mac »
 // is ticked. The Windows folder's API (sealed, ADR-0013), PWA, guide and names are reused as they
 // are; Node, PostgreSQL, Caddy and the password module come in their Mac (Apple chip) builds.
-// Out: Dist/<dossier>-mac.zip, with « <nom>.app » and its LISEZ-MOI.txt. On the Mac the shop is
+// Out: Dist/<dossier>-mac-<date-heure>.zip, with « <nom>.app » and its LISEZ-MOI.txt. On the Mac the shop is
 // served by that Mac alone, on its network (Caddyfile-local): no domain, no service, no VPN.
 import { createHash } from 'node:crypto';
 import {
@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { openZip, readTarGz, ZipWriter } from './archives.mjs';
+import { buildStamp } from './installateur.mjs';
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const distRoot = resolve(source, '..', 'Dist');
@@ -162,7 +163,12 @@ const files = {};
 for (const [key, download] of Object.entries(DOWNLOADS)) files[key] = await fetchPinned(download);
 
 console.log(`Construction de la version Mac de « ${name} »…`);
-const output = join(distRoot, `${slug}-mac.zip`);
+// The Windows build's own date and time: both files of one build end alike (T-124).
+const built = / du (\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/.exec(fullVersion);
+const stamp = built
+  ? `${built[3]}-${built[2]}-${built[1]}-${built[4]}h${built[5]}`
+  : buildStamp(new Date()).replace(' ', '-');
+const output = join(distRoot, `${slug}-mac-${stamp}.zip`);
 rmSync(output, { force: true });
 const zip = new ZipWriter(`${output}.part`);
 const contents = `${appName}/Contents`;

@@ -8,12 +8,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // @ts-expect-error -- build scripts in plain JavaScript
 import { openZip } from '../../../scripts/archives.mjs';
 // @ts-expect-error -- build scripts in plain JavaScript
-import { SIGNATURE, installerFileName, packInstaller } from '../../../scripts/installateur.mjs';
+import * as installateur from '../../../scripts/installateur.mjs';
 
 interface Entry {
   name: string;
   method: number;
 }
+
+const { SIGNATURE, buildStamp, installerBaseName, latestBuild, packInstaller } = installateur;
 
 describe('the one-file installer (T-113, ADR-0017)', () => {
   let work: string;
@@ -23,11 +25,26 @@ describe('the one-file installer (T-113, ADR-0017)', () => {
   afterEach(() => rmSync(work, { recursive: true, force: true }));
 
   it('is named after the shop, without what Windows forbids in a file name', () => {
-    expect(installerFileName('Épicerie Rasoa & Fils')).toBe(
-      'Épicerie Rasoa & Fils - Installation.exe',
+    expect(installerBaseName('Épicerie Rasoa & Fils')).toBe('Épicerie Rasoa & Fils - Installation');
+    expect(installerBaseName('A/B: "C"?')).toBe('A B C - Installation');
+    expect(installerBaseName(' ... ')).toBe('Vente Web - Installation');
+  });
+
+  it('ends with the date and time of its build, and the newest one is found (T-124)', () => {
+    expect(buildStamp(new Date(2026, 0, 5, 8, 9))).toBe('2026-01-05 08h09');
+    expect(latestBuild(work, 'Rasoa - Installation', '.exe')).toBeNull();
+    const add = (file: string) => writeFileSync(join(work, file), '');
+    add('Rasoa - Installation.exe');
+    expect(latestBuild(work, 'Rasoa - Installation', '.exe')).toBe('Rasoa - Installation.exe');
+    add('Rasoa - Installation 2026-12-24 17h05.exe');
+    add('Rasoa - Installation 2026-12-24 08h39.exe');
+    add('Rasoa - Installation 2026-12-25 07h00.exe.part');
+    add('Rasoa - Installation copie.exe');
+    add('rasoa-mac-2026-12-24-08h39.zip');
+    expect(latestBuild(work, 'Rasoa - Installation', '.exe')).toBe(
+      'Rasoa - Installation 2026-12-24 17h05.exe',
     );
-    expect(installerFileName('A/B: "C"?')).toBe('A B C - Installation.exe');
-    expect(installerFileName(' ... ')).toBe('Vente Web - Installation.exe');
+    expect(latestBuild(work, 'rasoa-mac', '.zip')).toBe('rasoa-mac-2026-12-24-08h39.zip');
   });
 
   it('puts the program, then the folder under its root, then where the zip starts', () => {

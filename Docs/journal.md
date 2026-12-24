@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 24/12/2026 — T-124 : date et heure dans le nom des fichiers construits — agent : Claude Code (Opus 5.6)
+
+**Fait** : chaque construction donne `<Nom> - Installation 2026-12-24 08h39.exe` et, pour le Mac, `<nom-simplifié>-mac-2026-12-24-08h39.zip`. La date et l’heure sont celles de la version écrite dans l’application, les mêmes pour les deux fichiers. Une construction n’écrase plus la précédente ; l’outil de distribution nomme et ouvre la plus récente, et reconnaît encore les fichiers sans date.
+
+**Vérifié** : test ajouté, lint et types ; dans le navigateur, copie de l’outil avec une construction simulée. Aucune vraie construction lancée.
+
+**Reste** : les anciens fichiers s’accumulent dans `Dist/` (environ 550 Mo par construction avec le Mac) ; rien ne les efface.
+
+**Décisions** : année en premier, pour que les fichiers se rangent par ordre de date.
+
 ## 24/12/2026 — T-123 : le journal de construction reste lisible — agent : Claude Code (Opus 5.6)
 
 **Fait** : à la fin d’une construction, l’outil de distribution rechargeait la fiche du magasin et cachait le journal ainsi que le message de réussite ou d’échec. Le journal est maintenant gardé (`Dist/.outil/clients/<magasin>/construction.log`, non versionné) et s’affiche ou se masque d’un clic, même après avoir rechargé la page. Un message dit si la dernière construction a réussi ou échoué, et nomme les fichiers à livrer ; après un échec, le journal s’ouvre seul.

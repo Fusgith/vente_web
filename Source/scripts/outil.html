@@ -237,8 +237,9 @@
       <section aria-labelledby="t-client">
         <h2 id="t-client">Installation d’un magasin</h2>
         <p class="lead">
-          Construit un seul fichier « … - Installation.exe » à copier sur le PC serveur du magasin :
-          double-clic dessus pour installer ou mettre à jour, avec un raccourci sur le Bureau.
+          Construit un seul fichier « … - Installation (date et heure).exe » à copier sur le PC
+          serveur du magasin : double-clic dessus pour installer ou mettre à jour, avec un raccourci
+          sur le Bureau.
         </p>
         <form id="build">
           <div class="grid">
@@ -444,7 +445,7 @@
         clientLogo = null;
         $('client-logo-file').value = '';
         setImage('client-logo', client?.logoClient ?? null);
-        $('open-build').hidden = !client?.built;
+        $('open-build').hidden = !client?.installer;
         $('remove-client').hidden = !client;
         showLastBuild(client);
       }
@@ -472,8 +473,8 @@
           show(
             'build-msg',
             `Construction du ${at} réussie, sans erreur.` +
-              (client.built ? ` À copier sur le PC serveur : Dist\\${client.installer}.` : '') +
-              (client.mac ? ` Version Mac : Dist\\${client.slug}-mac.zip.` : ''),
+              (client.installer ? ` À copier sur le PC serveur : Dist\\${client.installer}.` : '') +
+              (client.mac && client.macFile ? ` Version Mac : Dist\\${client.macFile}.` : ''),
             'success',
           );
         else if (last.result === 'ECHEC')
@@ -594,7 +595,7 @@
         const ok = confirm(
           `Retirer « ${client.nom} » de la liste ?\n\n` +
             'Ses paramètres (clés comprises), son logo et le dossier de sa dernière construction ' +
-            'seront effacés. Les fichiers « Installation.exe » déjà construits restent dans Dist.\n\n' +
+            'seront effacés. Les fichiers d’installation déjà construits restent dans Dist.\n\n' +
             'Ce n’est pas réversible.',
         );
         if (!ok) return;

@@ -22,15 +22,33 @@ import { compileProgram } from './fenetre-magasin.mjs';
 const tools = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'tools');
 export const SIGNATURE = 'VWINST01';
 
-/** « Épicerie Rasoa - Installation.exe »: the name the seller sends, without what Windows forbids. */
-export function installerFileName(name) {
+/** « 2026-12-24 08h39 » (local time): ends the name of each built file, oldest first when sorted. */
+export function buildStamp(date) {
+  const two = (value) => String(value).padStart(2, '0');
+  const day = `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+  return `${day} ${two(date.getHours())}h${two(date.getMinutes())}`;
+}
+
+/** The newest file of `folder` named `base`, with or without a build stamp (T-124), or null. */
+export function latestBuild(folder, base, extension) {
+  const stamp = /^[ -]\d{4}-\d{2}-\d{2}[ -]\d{2}h\d{2}$/;
+  const found = readdirSync(folder)
+    .filter((file) => file.startsWith(base) && file.endsWith(extension))
+    .map((file) => ({ file, end: file.slice(base.length, -extension.length) }))
+    .filter(({ end }) => end === '' || stamp.test(end))
+    .sort((a, b) => (a.end < b.end ? -1 : 1));
+  return found.at(-1)?.file ?? null;
+}
+
+/** « Épicerie Rasoa - Installation »: what the seller sends, without what Windows forbids. */
+export function installerBaseName(name) {
   const clean = name
     .replace(/[<>:"/\\|?*]/g, ' ')
     .replace(/\p{Cc}/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[. ]+$/, '');
-  return `${clean || 'Vente Web'} - Installation.exe`;
+  return `${clean || 'Vente Web'} - Installation`;
 }
 
 function addFolder(zip, folder, prefix) {

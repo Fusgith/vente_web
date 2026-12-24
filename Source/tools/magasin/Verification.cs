@@ -104,7 +104,7 @@ namespace VenteWebAtelier
             foreach (string fichier in Fichiers) if (!File.Exists(Path.Combine(Serveur.App, fichier))) manquants.Add("app\\" + fichier);
             if (manquants.Count == 0) return Resultat("Programmes fournis", Ton.Ok, "Tous présents : rien à télécharger.");
             Controle c = Resultat("Programmes fournis", Ton.Critique, "Il manque " + string.Join(", ", manquants.ToArray()) + ". Un antivirus " +
-                "ou une manipulation a retiré des fichiers. Double-cliquez sur le fichier « … - Installation.exe » reçu du vendeur, puis « Installer » : " +
+                "ou une manipulation a retiré des fichiers. Double-cliquez sur le fichier « … - Installation (date).exe » reçu du vendeur, puis « Installer » : " +
                 "il remet tout en place, sans toucher aux ventes.");
             // Le programme d'installation s'est gardé sur ce PC (T-113) : il réécrit les fichiers qui manquent, s'il est de la même version.
             if (File.Exists(Installateur)) c.Reparation = new Etape("Remise en place des fichiers manquants",

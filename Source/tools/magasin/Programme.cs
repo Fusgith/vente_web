@@ -71,7 +71,7 @@ namespace VenteWebAtelier
                 if (nom == null && Remettre()) nom = Serveur.Nom();
                 if (nom == null)
                 {
-                    MessageBox.Show("Le dossier « app » manque à côté de ce programme. Double-cliquez sur le fichier « … - Installation.exe » " +
+                    MessageBox.Show("Le dossier « app » manque à côté de ce programme. Double-cliquez sur le fichier « … - Installation (date).exe » " +
                         "reçu du vendeur, puis « Installer » : il remet tout en place, sans toucher aux ventes.", "Gestion du magasin",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;

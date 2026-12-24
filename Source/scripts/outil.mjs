@@ -16,9 +16,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { installerFileName } from './installateur.mjs';
+import { installerBaseName, latestBuild } from './installateur.mjs';
 
 const scripts = dirname(fileURLToPath(import.meta.url));
 const source = resolve(scripts, '..');
@@ -77,8 +77,8 @@ function clients() {
     })
     .map((client) => ({
       ...client,
-      built: existsSync(installerOf(client)),
-      installer: basename(installerOf(client)),
+      installer: installerOf(client),
+      macFile: latestBuild(distRoot, `${client.slug}-mac`, '.zip'),
       lastBuild: lastBuild(client.slug),
     }));
 }
@@ -93,9 +93,9 @@ function lastBuild(slug) {
   return { text, at: statSync(path).mtime, result: /\n##FIN (OK|ECHEC) /.exec(text)?.[1] ?? '' };
 }
 
-/** The one-file installer dist.mjs leaves in Dist/ for this shop (T-113). */
+/** The last one-file installer dist.mjs left in Dist/ for this shop (T-113), or null. */
 function installerOf(client) {
-  return join(distRoot, installerFileName(String(client.nom ?? '')));
+  return latestBuild(distRoot, installerBaseName(String(client.nom ?? '')), '.exe');
 }
 
 function state() {
@@ -265,7 +265,7 @@ const server = createServer(async (request, response) => {
       }
       case '/ouvrir': {
         const client = clients().find((entry) => entry.slug === String(body.dossier ?? ''));
-        if (client) showFile(installerOf(client));
+        if (client?.installer) showFile(join(distRoot, client.installer));
         return reply(response, 200, {});
       }
       default:

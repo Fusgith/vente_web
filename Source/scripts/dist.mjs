@@ -28,7 +28,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { buildShopWindow } from './fenetre-magasin.mjs';
-import { buildInstallerProgram, installerFileName, packInstaller } from './installateur.mjs';
+import {
+  buildInstallerProgram,
+  buildStamp,
+  installerBaseName,
+  packInstaller,
+} from './installateur.mjs';
 import { sealApi } from './sceller.mjs';
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -224,7 +229,8 @@ const { name, shortName } = check.names;
 // ADR-0017). dist-mac.mjs reads it too.
 const slug = appNameSlug(name);
 const target = join(distRoot, '.construction', slug);
-const installer = join(distRoot, installerFileName(name));
+const builtAt = new Date();
+const installer = join(distRoot, `${installerBaseName(name)} ${buildStamp(builtAt)}.exe`);
 if (!target.startsWith(distRoot + sep)) stop([`Dossier de sortie inattendu : ${target}`]);
 const app = join(target, 'app');
 
@@ -258,7 +264,6 @@ cpSync(join(source, 'apps', 'web', 'dist'), join(app, 'web'), { recursive: true 
 
 // The last day of a trial and the build's date, sealed into the API (ADR-0013): nothing to type
 // at the shop, nothing to change by hand there.
-const builtAt = new Date();
 sealApi(join(app, 'api', 'dist'), { lastDay: trialLastDay, builtAt: builtAt.toISOString() });
 if (clientLogo !== undefined) copyFileSync(clientLogo, join(app, 'logo-client.png'));
 

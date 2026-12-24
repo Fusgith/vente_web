@@ -87,7 +87,7 @@ namespace VenteWebAtelier
         {
             if (cible.Contains(":\\") && !File.Exists(cible))
             {
-                Annoncer("Fichier absent : " + cible + ". Relancez le fichier « … - Installation.exe » reçu du vendeur : il remet les fichiers manquants.", Ton.Alerte);
+                Annoncer("Fichier absent : " + cible + ". Relancez le fichier « … - Installation (date).exe » reçu du vendeur : il remet les fichiers manquants.", Ton.Alerte);
                 return;
             }
             Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + cible + "\"");

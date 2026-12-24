@@ -15,7 +15,7 @@ namespace VenteWebAtelier
         private Bouton boutonInstaller, copierAdmin, copierCoffre;
         private string secretAdmin;
         private bool secretsAffiches;
-        private bool installationDemandee;   // ouverte par « … - Installation.exe » : ses services sont arrêtés, à finir
+        private bool installationDemandee;   // ouverte par « … - Installation (date).exe » : ses services sont arrêtés, à finir
         private bool finitionTentee;         // une seule finition automatique par ouverture
 
         private void ConstruireInstaller()
@@ -83,7 +83,7 @@ namespace VenteWebAtelier
                 "L'installation n'a pas abouti. Elle peut être relancée sans rien perdre.") }, null, delegate(bool ok) { if (ok) reparationsCoupees = false; Verifier(); });
         }
 
-        // Termine seule ce que le fichier « … - Installation.exe » a commencé (H90) : il a posé les fichiers et arrêté l'application ;
+        // Termine seule ce que le fichier « … - Installation (date).exe » a commencé (H90) : il a posé les fichiers et arrêté l'application ;
         // base, services et redémarrage suivent ici sans clic. Aussi pour une mise à jour interrompue (fichiers plus récents que la
         // version installée). Jamais sans le premier compte admin (il faut son nom), ni avec un problème bloquant.
         private void Finir()

@@ -1,7 +1,7 @@
 Serveur du magasin : installation et mise à jour
 (Windows 10 ou 11, 64 bits)
 
-Le magasin reçoit un seul fichier « <Nom> - Installation.exe ». Ensuite, tout se fait
+Le magasin reçoit un seul fichier « <Nom> - Installation <date>.exe ». Ensuite, tout se fait
 dans une seule fenêtre, « Gestion du magasin » (raccourci sur le Bureau).
 Rien à télécharger ni à installer avant : les programmes sont dans l'installation. À chaque
 ouverture, la fenêtre vérifie ce PC ; s'il manque quelque chose, elle dit quoi faire et
@@ -10,7 +10,7 @@ donne le bouton vers la bonne page.
 Première installation
 1. Conseillé : sur la box, réserver à ce PC l'adresse qu'il a (elle ne changera plus). Pas
    besoin de la connaître : l'installation la trouve, et la fenêtre l'affiche ensuite.
-2. Double-clic sur « <Nom> - Installation.exe » (depuis la clé USB ou le PC). Windows
+2. Double-clic sur « <Nom> - Installation <date>.exe » (depuis la clé USB ou le PC). Windows
    demande l'autorisation d'administrateur et écrit « Éditeur inconnu » : répondre Oui.
 3. Garder le dossier proposé (C:\VenteWeb\...) et la case « Créer un raccourci sur le
    Bureau », puis « Installer ». « Gestion du magasin » s'ouvre ensuite toute seule.
@@ -56,7 +56,7 @@ Tous les jours
   nouvelle au démarrage ; « Réparer un problème » le signale et la donne aussi sans redémarrer.
 
 Mise à jour
-1. Double-clic sur la nouvelle « <Nom> - Installation.exe », puis « Installer » : elle
+1. Double-clic sur la nouvelle « <Nom> - Installation <date>.exe », puis « Installer » : elle
    propose le dossier déjà installé et le met à jour.
 2. « Gestion du magasin » s'ouvre et termine seule la mise à jour (3 à 5 minutes, rien à
    cliquer). La base est sauvegardée avant toute modification. Si elle est interrompue,
