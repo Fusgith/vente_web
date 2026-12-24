@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 24/12/2026 — T-128 : le guide d’utilisation complété — agent : Claude Code (Opus 5.6)
+
+**Fait** : guide relu contre les écrans actuels. Ajouts : associer son téléphone à la double authentification (boss et administrateur), onglet « Règles de vente » pour les remises du commercial, onglet « Journal », message « Application verrouillée ». La copie `Dist/Guide d'utilisation.html`, restée au 17/12, est remplacée par celle de la construction.
+
+**Vérifié** : boutons cités présents dans les libellés (test), lint, construction, section ajoutée vue en 390 px.
+
+**Reste** : reconstruire l’installation, le guide est livré dedans.
+
+**Décisions** : aucune.
+
 ## 24/12/2026 — T-127 : l’administrateur crée son mot de passe à la première ouverture — agent : Claude Code (Opus 5.6)
 
 **Fait** : à l’installation (Windows et Mac), seul le nom complet de l’administrateur est demandé ; son identifiant est toujours `admin`. Plus de mot de passe provisoire. À la fin, l’application s’ouvre sur « Créer le mot de passe de l’administrateur », puis sur son espace. Cet écran ne s’ouvre que sur le PC serveur et une seule fois ; un autre appareil du magasin est renvoyé vers ce PC, et rien n’est dit hors du magasin. La création est inscrite au journal d’audit. Guide, notices et images refaits.
