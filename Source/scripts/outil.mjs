@@ -5,9 +5,18 @@
 // versioned: it holds secrets).
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { installerFileName } from './installateur.mjs';
 
@@ -66,7 +75,22 @@ function clients() {
         logoClient: pngFile(join(dir, 'logo-client.png')),
       };
     })
-    .map((client) => ({ ...client, built: existsSync(installerOf(client)) }));
+    .map((client) => ({
+      ...client,
+      built: existsSync(installerOf(client)),
+      installer: basename(installerOf(client)),
+      lastBuild: lastBuild(client.slug),
+    }));
+}
+
+const buildLogOf = (slug) => join(clientsDir, slug, 'construction.log');
+
+/** The shop's last build (T-123): its whole log, when it ended, and how ('' while unfinished). */
+function lastBuild(slug) {
+  const path = buildLogOf(slug);
+  if (!existsSync(path)) return null;
+  const text = readFileSync(path, 'utf8');
+  return { text, at: statSync(path).mtime, result: /\n##FIN (OK|ECHEC) /.exec(text)?.[1] ?? '' };
 }
 
 /** The one-file installer dist.mjs leaves in Dist/ for this shop (T-113). */
@@ -128,6 +152,13 @@ function build(body, response) {
     'content-type': 'text/plain; charset=utf-8',
     'cache-control': 'no-store',
   });
+  // Kept on disk too: the page can be reloaded or closed without losing what went wrong (T-123).
+  const log = buildLogOf(slug);
+  writeFileSync(log, '');
+  const say = (chunk) => {
+    appendFileSync(log, chunk);
+    response.write(chunk);
+  };
   // The Mac version is made from the Windows folder just built (ADR-0015).
   const steps = [args];
   if (mac) steps.push([join(scripts, 'dist-mac.mjs'), '--dossier', slug]);
@@ -136,12 +167,13 @@ function build(body, response) {
       cwd: source,
       env: { ...process.env, FORCE_COLOR: '0' },
     });
-    child.stdout.on('data', (chunk) => response.write(chunk));
-    child.stderr.on('data', (chunk) => response.write(chunk));
+    child.stdout.on('data', say);
+    child.stderr.on('data', say);
     child.on('close', (code) => {
       if (code === 0 && steps.length > 0) return next();
       building = false;
-      response.end(`\n##FIN ${code === 0 ? 'OK' : 'ECHEC'} ${slug}\n`);
+      say(`\n##FIN ${code === 0 ? 'OK' : 'ECHEC'} ${slug}\n`);
+      response.end();
     });
   };
   next();

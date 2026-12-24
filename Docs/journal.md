@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 24/12/2026 — T-123 : le journal de construction reste lisible — agent : Claude Code (Opus 5.6)
+
+**Fait** : à la fin d’une construction, l’outil de distribution rechargeait la fiche du magasin et cachait le journal ainsi que le message de réussite ou d’échec. Le journal est maintenant gardé (`Dist/.outil/clients/<magasin>/construction.log`, non versionné) et s’affiche ou se masque d’un clic, même après avoir rechargé la page. Un message dit si la dernière construction a réussi ou échoué, et nomme les fichiers à livrer ; après un échec, le journal s’ouvre seul.
+
+**Vérifié** : copie de l’outil avec une construction simulée, dans le navigateur : réussite, échec, masquer, afficher, page rechargée. Aucune vraie construction lancée. Les fichiers « Entreprise ESSAI » construits à 08:39 portent la version 654b436 (T-122 comprise) et le `.zip` du Mac est intact.
+
+**Reste** : résultat de l’essai sur le Mac M1 (T-122).
+
+**Décisions** : aucune.
+
 ## 24/12/2026 — T-122 : le premier compte se crée enfin sur Mac — agent : Claude Code (Opus 5.6)
 
 **Fait** : sur le Mac M1, « Le compte n’a pas été créé : Node.js v24.15.0 ». Cause : sur Mac, l’application est lancée à travers un lien (`~/VenteWeb/app`) ; `migrate.js` ne se reconnaissait pas derrière ce lien, se terminait sans rien faire et sans erreur. La base restait vide, d’où aussi « Erreur interne du serveur » à la connexion. Défaut présent depuis la première version Mac (T-110). Le programme suit maintenant le lien ; le démarrage vérifie que les tables existent et répare une base vide ; tant que le compte administrateur manque, la fenêtre propose « Créer le compte administrateur ».

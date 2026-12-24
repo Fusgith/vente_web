@@ -308,7 +308,10 @@
             <button type="button" id="remove-client" hidden>Retirer ce magasin de la liste</button>
           </div>
           <p id="build-msg" class="note" hidden></p>
-          <pre id="build-log" hidden aria-live="polite"></pre>
+          <details id="build-log-box" hidden>
+            <summary>Afficher ou masquer le journal de la construction</summary>
+            <pre id="build-log"></pre>
+          </details>
         </form>
       </section>
     </main>
@@ -443,8 +446,43 @@
         setImage('client-logo', client?.logoClient ?? null);
         $('open-build').hidden = !client?.built;
         $('remove-client').hidden = !client;
-        $('build-msg').hidden = true;
-        $('build-log').hidden = true;
+        showLastBuild(client);
+      }
+
+      /** The log without the colour codes and the end mark; follows the end unless scrolled up. */
+      function setLog(text) {
+        const log = $('build-log');
+        const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+        log.textContent = text.replace(/\u001b\[[0-9;]*m/g, '').replace(/\n##FIN .*\n?$/, '');
+        if (atEnd) log.scrollTop = log.scrollHeight;
+      }
+
+      /** How the shop's last build ended, its log one click away, open when it failed (T-123). */
+      function showLastBuild(client) {
+        const last = client?.lastBuild;
+        $('build-log-box').hidden = !last;
+        $('build-log-box').open = last?.result === 'ECHEC';
+        setLog(last?.text ?? '');
+        if (!last) return show('build-msg', '');
+        const at = new Date(last.at).toLocaleString('fr-FR', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        });
+        if (last.result === 'OK')
+          show(
+            'build-msg',
+            `Construction du ${at} réussie, sans erreur.` +
+              (client.built ? ` À copier sur le PC serveur : Dist\\${client.installer}.` : '') +
+              (client.mac ? ` Version Mac : Dist\\${client.slug}-mac.zip.` : ''),
+            'success',
+          );
+        else if (last.result === 'ECHEC')
+          show(
+            'build-msg',
+            `Construction du ${at} échouée : la cause est dans les dernières lignes du journal.`,
+            'error',
+          );
+        else show('build-msg', `Construction du ${at} : en cours, ou interrompue avant la fin.`);
       }
 
       function render() {
@@ -504,9 +542,6 @@
         const button = $('build-button');
         button.disabled = true;
         show('build-msg', 'Construction en cours : quelques minutes, ne fermez pas cette page.');
-        const log = $('build-log');
-        log.hidden = false;
-        log.textContent = '';
         const params = Object.fromEntries(FIELDS.map((key) => [key, $(key).value.trim()]));
         try {
           const { response, data } = await call('/construire', {
@@ -519,10 +554,12 @@
             logoClient: clientLogo,
           });
           if (data) {
-            log.hidden = true;
             show('build-msg', (data.problems ?? ['Échec.']).join(' '), 'error');
             return;
           }
+          $('build-log-box').hidden = false;
+          $('build-log-box').open = true;
+          setLog('');
           const reader = response.body.getReader();
           const decoder = new TextDecoder();
           let text = '';
@@ -530,30 +567,17 @@
             const { done, value } = await reader.read();
             if (done) break;
             text += decoder.decode(value, { stream: true });
-            log.textContent = text.replace(/\u001b\[[0-9;]*m/g, '').replace(/\n##FIN .*\n?$/, '');
-            log.scrollTop = log.scrollHeight;
+            setLog(text);
           }
-          const end = /##FIN (OK|ECHEC) (\S+)/.exec(text);
-          if (end?.[1] === 'OK') {
-            show(
-              'build-msg',
-              `Dossier prêt : Dist\\${end[2]}. Copiez-le sur le PC serveur puis double-cliquez sur « Gestion du magasin.exe ».` +
-                ($('mac').checked ? ` Version Mac : Dist\\${end[2]}-mac.zip.` : ''),
-              'success',
-            );
-          } else {
-            show(
-              'build-msg',
-              'La construction a échoué : voir les dernières lignes ci-dessous.',
-              'error',
-            );
-          }
-          const slug = end?.[2];
-          await load();
-          if (slug) {
-            $('client').value = slug;
-            $('open-build').hidden = end[1] !== 'OK';
-          }
+          // The list again, on this shop: a new one is in it now. The log stays as the user left it.
+          const { open } = $('build-log-box');
+          const slug = /##FIN \S+ (\S+)/.exec(text)?.[1];
+          if (!slug) throw new Error('construction interrompue');
+          state = (await call('/etat')).data;
+          render();
+          $('client').value = slug;
+          fill(state.clients.find((client) => client.slug === slug));
+          $('build-log-box').open ||= open;
         } catch (error) {
           show('build-msg', `L’outil ne répond plus : ${error.message}`, 'error');
         } finally {
