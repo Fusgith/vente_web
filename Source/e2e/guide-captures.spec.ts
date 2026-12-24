@@ -90,6 +90,24 @@ test('images du guide', async ({ browser }) => {
     await login.context().close();
   });
 
+  // The very first opening (H95): the seed already has an admin with a password, only the state is played.
+  const opening = await open(browser);
+  await section('admin', opening, async () => {
+    await opening.route('**/api/v1/auth/first-password', (route) =>
+      route.fulfill({ json: { state: 'here' } }),
+    );
+    await opening.goto('/');
+    const password = opening.getByLabel('Choisissez un mot de passe');
+    const repeat = opening.getByLabel('Retapez le même mot de passe');
+    await password.fill('xxxxxxxxxxxx');
+    await repeat.fill('xxxxxxxxxxxx');
+    await shot(opening, 'admin-mot-de-passe', {
+      of: opening.locator('form').locator('..'),
+      marks: [password, repeat, button(opening, 'Créer mon mot de passe')],
+    });
+    await opening.context().close();
+  });
+
   // The admin first: the public display on, so that the calls show on it.
   const admin = await signIn(browser, 'admin');
   await section('admin', admin, async () => {

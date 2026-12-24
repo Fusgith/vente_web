@@ -1,8 +1,14 @@
-import { activateBodySchema, loginBodySchema, switchRoleBodySchema } from '@vente-web/shared';
+import {
+  activateBodySchema,
+  loginBodySchema,
+  setPasswordBodySchema,
+  switchRoleBodySchema,
+} from '@vente-web/shared';
 import type { FastifyPluginAsync } from 'fastify';
 
 import type { Env } from '../env.js';
 import { authOf, requireAuth, sessionCookieOptions } from '../plugins/session.js';
+import { chooseFirstPassword, firstPasswordState } from '../services/first-password.js';
 import { login } from '../services/login.js';
 import { activateOwner } from '../services/owner-activation.js';
 import { endAllSessions, endSession, sessionCookieName, toAuthMe } from '../services/sessions.js';
@@ -29,6 +35,17 @@ export const authRoutes: FastifyPluginAsync<{ env: Env }> = async (app, { env })
   app.post('/auth/activate', authRateLimit, async (request, reply) => {
     const body = activateBodySchema.parse(request.body);
     await activateOwner(app.db, body, request.accessOrigin);
+    return reply.code(204).send();
+  });
+
+  /** The first admin's password, chosen once and only on the server PC (H95). */
+  app.get('/auth/first-password', authRateLimit, async (request) => ({
+    state: await firstPasswordState(app.db, request.accessOrigin, request.ip),
+  }));
+
+  app.post('/auth/first-password', authRateLimit, async (request, reply) => {
+    const { password } = setPasswordBodySchema.parse(request.body);
+    await chooseFirstPassword(app.db, password, request.accessOrigin, request.ip);
     return reply.code(204).send();
   });
 

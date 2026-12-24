@@ -1,7 +1,9 @@
 import {
   authMeSchema,
+  firstPasswordStateSchema,
   type ActivateBody,
   type AuthMe,
+  type FirstPasswordState,
   type LoginBody,
   type Role,
   type TotpEnrolment,
@@ -39,6 +41,16 @@ export const authApi = {
   /** The owner chooses their password with the admin's one-time code; no session opens (RG-USR-10). */
   async activate(body: ActivateBody): Promise<void> {
     await apiRequest('/auth/activate', { method: 'POST', body });
+  },
+
+  /** Whether the shop's first admin still has to choose their password, and where (H95). */
+  async firstPasswordState(signal: AbortSignal): Promise<FirstPasswordState> {
+    const data = await apiRequest('/auth/first-password', { signal });
+    return parseResponse(firstPasswordStateSchema, data).state;
+  },
+
+  async chooseFirstPassword(password: string): Promise<void> {
+    await apiRequest('/auth/first-password', { method: 'POST', body: { password } });
   },
 
   /** Starts pairing an authenticator app, in the shop only; the current code to replace one. */

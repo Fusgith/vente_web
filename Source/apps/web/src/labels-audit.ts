@@ -129,6 +129,9 @@ export const auditLabels = {
   } as Record<string, string>,
   /** The stored codes in the shop's words (T-097); one not listed shows as is. */
   values: {
+    // Reasons the application writes itself.
+    bootstrap: 'installation de l’application',
+    first_password: 'première ouverture de l’application',
     ...EXPORT_VALUES.orderStatus,
     ...EXPORT_VALUES.invoiceStatus,
     ...EXPORT_VALUES.codeStatus,

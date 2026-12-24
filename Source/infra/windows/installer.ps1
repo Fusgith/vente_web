@@ -1,6 +1,6 @@
 # Installs or updates the shop server from this folder (T-080, ADR-0007); the same script for
 # both, run again at will. Launched without a console by the shop window (tools/magasin,
-# ADR-0011), as administrator; VW_ADMIN_ID and VW_ADMIN_NAME: the first admin account.
+# ADR-0011), as administrator; VW_ADMIN_NAME: the full name of the first admin.
 # Data stay outside the application folder, in C:\ProgramData\VenteWeb: database, issued
 # files, backups, certificates, logs and the .env of secrets.
 #Requires -RunAsAdministrator
@@ -396,13 +396,10 @@ if (-not $values['BACKUP_S3_BUCKET']) {
 $adminDone = Join-Path $Services 'premier-admin.ok'
 if (-not (Test-Path $adminDone)) {
   Step 'Premier compte admin'
-  $created = & $Node "--env-file=$EnvFile" (Join-Path $App 'api\dist\cli\admin-bootstrap.js') `
-    --identifiant $env:VW_ADMIN_ID --nom $env:VW_ADMIN_NAME
+  # No password here: the admin chooses it when the application first opens (H95).
+  & $Node "--env-file=$EnvFile" (Join-Path $App 'api\dist\cli\admin-bootstrap.js') `
+    --nom $env:VW_ADMIN_NAME | ForEach-Object { Write-Host $_ }
   Check 'Création du premier admin'
-  foreach ($line in $created) {
-    if ($line -match '^Mot de passe provisoire.* : (\S+)$') { $line = "::Secret-admin::$($Matches[1])" }
-    Write-Host $line
-  }
   New-Item -ItemType File -Path $adminDone -Force | Out-Null
 }
 

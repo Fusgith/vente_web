@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 24/12/2026 — T-127 : l’administrateur crée son mot de passe à la première ouverture — agent : Claude Code (Opus 5.6)
+
+**Fait** : à l’installation (Windows et Mac), seul le nom complet de l’administrateur est demandé ; son identifiant est toujours `admin`. Plus de mot de passe provisoire. À la fin, l’application s’ouvre sur « Créer le mot de passe de l’administrateur », puis sur son espace. Cet écran ne s’ouvre que sur le PC serveur et une seule fois ; un autre appareil du magasin est renvoyé vers ce PC, et rien n’est dit hors du magasin. La création est inscrite au journal d’audit. Guide, notices et images refaits.
+
+**Vérifié** : types, lint, 921 tests, construction, image du nouvel écran prise dans l’application réelle (état simulé). Fenêtre du magasin compilée, script Windows analysé, étape du Mac rejouée avec des programmes simulés. **Pas vérifié : une installation complète sous Windows, ni un vrai Mac.**
+
+**Reste** : reconstruire l’installation. Un magasin déjà installé garde son compte et son mot de passe.
+
+**Décisions** : H95. Aucune dépendance ajoutée.
+
 ## 24/12/2026 — T-126 : l’écran de l’administrateur en onglets, avec ses explications — agent : Claude Code (Opus 5.6)
 
 **Fait** : la longue page de l’administrateur devient huit onglets. « Premiers pas » s’ouvre en premier : quatre étapes, chacune « Fait » ou « À faire » d’après les données du magasin. Chaque champ dit à quoi il sert (lettre de ticket, rôles, délais). « Postes du magasin » devient « Appareils du magasin », avec la différence entre un compte (une personne) et un poste (un appareil) ; appairer demande confirmation et dit la conséquence. Le journal a son onglet, chargé page par page. Après la création d’un compte, le mot de passe se donne tout de suite. Le logo de l’application s’affiche dans le bandeau, celui du magasin sur l’écran de connexion et dans l’onglet « Magasin ». Guide et images refaits.

@@ -105,6 +105,7 @@ namespace VenteWebAtelier
                 else etat = t.Result;
                 Appliquer();
                 Finir();
+                OuvrirPremiereFois();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 

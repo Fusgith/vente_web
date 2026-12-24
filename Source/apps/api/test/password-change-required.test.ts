@@ -1,6 +1,9 @@
+import { networkInterfaces } from 'node:os';
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { bootstrapAdmin } from '../src/services/admin-bootstrap.js';
+import { isThisComputer } from '../src/services/first-password.js';
 import { generateTotpCode } from '../src/services/totp.js';
 import { TEST_DATABASE_URL } from './db.js';
 import {
@@ -138,39 +141,90 @@ describe.skipIf(!TEST_DATABASE_URL)('admin:bootstrap, the first admin (T-016c)',
   afterAll(() => t.close());
   beforeEach(() => t.reset());
 
-  const first = { username: 'admin', fullName: 'Hery Rakoto' };
+  const first = { fullName: 'Hery Rakoto' };
+  const state = async (options: { origin?: 'LAN' | 'REMOTE'; from?: string } = {}) => {
+    const response = await request(t.app, 'GET', '/api/v1/auth/first-password', {
+      origin: options.origin ?? 'LAN',
+      ...(options.from && { headers: { 'x-forwarded-for': options.from } }),
+    });
+    return response.json().state;
+  };
+  const choose = (password: string, from?: string, origin: 'LAN' | 'REMOTE' = 'LAN') =>
+    request(t.app, 'POST', '/api/v1/auth/first-password', {
+      origin,
+      body: { password },
+      ...(from && { headers: { 'x-forwarded-for': from } }),
+    });
 
-  it('creates the admin once, with a provisional password replaced at the first login', async () => {
+  it('creates « admin » once, without a password: nothing to note down', async () => {
     const result = await bootstrapAdmin(t.db, first);
     if (!result.created) throw new Error('no admin created');
-    expect(result.password).toMatch(/^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/);
-    expect(await auditEntries(t.db)).toEqual([['user.created', 'bootstrap']]);
     const row = await t.db.auditLog.findFirstOrThrow({ where: { action: 'user.created' } });
-    expect(row).toMatchObject({ userId: null, entityId: result.userId });
-
-    const asked = await login(t.app, {
+    expect(row).toMatchObject({ userId: null, entityId: result.userId, reason: 'bootstrap' });
+    expect(row.after).toMatchObject({ username: 'admin', hasPassword: false });
+    expect(await t.db.user.findFirstOrThrow()).toMatchObject({
       username: 'admin',
-      role: 'admin',
-      password: result.password,
+      fullName: 'Hery Rakoto',
+      passwordHash: null,
     });
-    expect(asked.response.json().code).toBe('AUTH_PASSWORD_CHANGE_REQUIRED');
-    await loginOk(t.app, {
-      username: 'admin',
-      role: 'admin',
-      password: result.password,
-      newPassword: CHOSEN,
-    });
-
-    expect(await bootstrapAdmin(t.db, { username: 'other', fullName: 'Other' })).toEqual({
-      created: false,
-    });
+    const guess = await login(t.app, { username: 'admin', role: 'admin', password: CHOSEN });
+    expect(guess.response.statusCode).toBe(401);
+    expect(await bootstrapAdmin(t.db, { fullName: 'Other' })).toEqual({ created: false });
     expect(await t.db.user.count()).toBe(1);
   });
 
-  it('runs again only when no admin is active, never over a taken username', async () => {
+  it('lets the server PC choose the first password, once, then log in', async () => {
+    const result = await bootstrapAdmin(t.db, first);
+    if (!result.created) throw new Error('no admin created');
+    expect(await state()).toBe('here');
+    expect((await choose('short')).statusCode).toBe(400);
+    expect((await choose(CHOSEN)).statusCode).toBe(204);
+    expect(await auditEntries(t.db)).toEqual([
+      ['user.created', 'bootstrap'],
+      ['user.password_set', 'first_password'],
+    ]);
+
+    expect(await state()).toBe('done');
+    const again = await choose('Someone-else-1!');
+    expect([again.statusCode, again.json().code]).toEqual([403, 'FIRST_PASSWORD_CLOSED']);
+    await loginOk(t.app, { username: 'admin', role: 'admin', password: CHOSEN });
+  });
+
+  it('two windows at once: one password wins', async () => {
+    await bootstrapAdmin(t.db, first);
+    const codes = await Promise.all([choose(CHOSEN), choose('Someone-else-1!')]);
+    expect(codes.map((response) => response.statusCode).sort()).toEqual([204, 403]);
+  });
+
+  it('refuses another device of the shop, and says nothing outside it', async () => {
+    await bootstrapAdmin(t.db, first);
+    expect(await state({ from: '192.0.2.44' })).toBe('elsewhere');
+    expect((await choose(CHOSEN, '192.0.2.44')).statusCode).toBe(403);
+    expect(await state({ origin: 'REMOTE' })).toBe('done');
+    expect((await choose(CHOSEN, undefined, 'REMOTE')).statusCode).toBe(403);
+    expect((await t.db.user.findFirstOrThrow()).passwordHash).toBeNull();
+  });
+
+  it('stays closed as soon as an admin can log in', async () => {
+    await createUser(t.db, { username: 'hery', roles: ['admin'], password: CHOSEN });
+    await t.db.user.create({ data: { username: 'admin', fullName: 'Old', roles: ['admin'] } });
+    expect(await state()).toBe('done');
+    expect((await choose('Someone-else-1!')).statusCode).toBe(403);
+  });
+
+  it('never takes over an existing « admin » account', async () => {
     await createUser(t.db, { username: 'admin', roles: ['admin'], isActive: false });
     await expect(bootstrapAdmin(t.db, first)).rejects.toMatchObject({ code: 'USERNAME_TAKEN' });
-    const result = await bootstrapAdmin(t.db, { username: 'admin2', fullName: 'Hery Rakoto' });
-    expect(result.created).toBe(true);
+  });
+});
+
+describe('isThisComputer', () => {
+  it('knows the loopback and this machine’s own addresses, nothing else', () => {
+    const own = Object.values(networkInterfaces()).flatMap((cards) => cards ?? []);
+    for (const ip of ['127.0.0.1', '::1', '::ffff:127.0.0.1', ...own.map((c) => c.address)]) {
+      expect(isThisComputer(ip), ip).toBe(true);
+    }
+    expect(isThisComputer('192.0.2.44')).toBe(false);
+    expect(isThisComputer('')).toBe(false);
   });
 });

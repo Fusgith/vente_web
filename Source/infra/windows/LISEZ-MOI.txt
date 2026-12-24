@@ -14,10 +14,12 @@ Première installation
    demande l'autorisation d'administrateur et écrit « Éditeur inconnu » : répondre Oui.
 3. Garder le dossier proposé (C:\VenteWeb\...) et la case « Créer un raccourci sur le
    Bureau », puis « Installer ». « Gestion du magasin » s'ouvre ensuite toute seule.
-4. Choisir l'identifiant et le nom du premier administrateur, puis « Installer ».
-5. Noter le mot de passe provisoire affiché à la fin : il n'est montré qu'une fois.
-   Un raccourci « Gestion du magasin » est posé sur le Bureau.
-6. Sur ce PC : « Ouvrir l'application », puis « Ouvrir sur ce PC ».
+4. Écrire le nom complet du premier administrateur, puis « Installer ».
+5. À la fin, l'application s'ouvre dans le navigateur : créer le mot de passe de
+   l'administrateur (son identifiant est « admin ») et le garder. Cet écran ne s'ouvre que
+   sur ce PC.
+6. Plus tard, sur ce PC : raccourci « Gestion du magasin » du Bureau, « Ouvrir
+   l'application », puis « Ouvrir sur ce PC ».
 7. Sur les tablettes, les téléphones et les autres PC :
    - sans nom de domaine (réseau du magasin seulement) : une seule fois par appareil, ouvrir
      http://<adresse du serveur> et suivre la page (installer le certificat du magasin), puis

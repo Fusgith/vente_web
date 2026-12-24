@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from './App.js';
 import { labels } from './labels.js';
+import { firstPasswordLabels } from './labels-first-password.js';
 import { apiError, fakeApi, HERY, meFor, ok, RIJA } from './test/fake-api.js';
 
 const NOT_SIGNED_IN = apiError(401, 'AUTH_REQUIRED');
@@ -107,6 +108,56 @@ describe('login: identifier and password, nothing else (RG-USR-02, RG-USR-03, H5
       password: 'Given-by-adm1!',
       newPassword: 'Mine-only-42!',
     });
+  });
+
+  it('opens a new shop on the creation of the admin’s password, then on their space (H95)', async () => {
+    const api = fakeApi({
+      'GET /auth/me': NOT_SIGNED_IN,
+      'GET /auth/first-password': ok({ state: 'here' }),
+      'POST /auth/first-password': { status: 204 },
+      'POST /auth/login': ok(
+        meFor({
+          user: { ...HERY, username: 'admin', roles: ['admin'] },
+          activeRole: 'admin',
+          authMethod: 'PASSWORD',
+        }),
+      ),
+    });
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: firstPasswordLabels.title })).toBeVisible();
+    expect(screen.getByLabelText(firstPasswordLabels.username)).toHaveValue('admin');
+    expect(screen.queryByRole('button', { name: labels.login.signIn })).toBeNull();
+    const submit = screen.getByRole('button', { name: firstPasswordLabels.submit });
+    fill(firstPasswordLabels.password, 'Mine-only-42!');
+    expect(submit).toBeDisabled();
+    fill(firstPasswordLabels.repeat, 'Mine-only-43!');
+    fireEvent.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent(firstPasswordLabels.different);
+    expect(api.callsTo('POST /auth/first-password')).toHaveLength(0);
+
+    fill(firstPasswordLabels.repeat, 'Mine-only-42!');
+    fireEvent.click(submit);
+    expect(
+      await screen.findByRole('heading', { name: labels.workspaces.admin.title }),
+    ).toBeVisible();
+    expect(api.callsTo('POST /auth/first-password')[0]?.body).toEqual({
+      password: 'Mine-only-42!',
+    });
+    expect(api.callsTo('POST /auth/login')[0]?.body).toEqual({
+      username: 'admin',
+      password: 'Mine-only-42!',
+    });
+  });
+
+  it('sends another device to the server PC for the first password (H95)', async () => {
+    fakeApi({
+      'GET /auth/me': NOT_SIGNED_IN,
+      'GET /auth/first-password': ok({ state: 'elsewhere' }),
+    });
+    render(<App />);
+    expect(await screen.findByText(firstPasswordLabels.elsewhere)).toBeVisible();
+    expect(screen.getByRole('button', { name: labels.login.signIn })).toBeVisible();
   });
 
   it('lets the owner choose their password with the admin’s code, then log in (RG-USR-10)', async () => {

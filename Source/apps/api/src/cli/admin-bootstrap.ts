@@ -1,29 +1,24 @@
 // Creates the shop's first admin account (T-016c), once:
-//   pnpm --filter @vente-web/api admin:bootstrap --identifiant admin --nom "Hery Rakoto"
-// In production: node --env-file-if-exists=.env dist/cli/admin-bootstrap.js --identifiant … --nom …
-// The provisional password is printed once; the admin replaces it at the first login (H20).
+//   pnpm --filter @vente-web/api admin:bootstrap --nom "Hery Rakoto"
+// In production: node --env-file-if-exists=.env dist/cli/admin-bootstrap.js --nom …
+// The username is always « admin »; the password is chosen in the application (H95).
 import { parseArgs } from 'node:util';
 
-import { createUserBodySchema, ERROR_LABELS } from '@vente-web/shared';
+import { createUserBodySchema, ERROR_LABELS, FIRST_ADMIN_USERNAME } from '@vente-web/shared';
 
 import { createDb } from '../db.js';
 import { AppError } from '../errors.js';
 import { bootstrapAdmin } from '../services/admin-bootstrap.js';
 
-const USAGE =
-  'Usage : admin:bootstrap --identifiant <identifiant sans espace> --nom "<nom complet>"';
+const USAGE = 'Usage : admin:bootstrap --nom "<nom complet>"';
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
 async function main(): Promise<number> {
-  const { values } = parseArgs({
-    options: { identifiant: { type: 'string' }, nom: { type: 'string' } },
-  });
-  const input = createUserBodySchema
-    .pick({ username: true, fullName: true })
-    .safeParse({ username: values.identifiant, fullName: values.nom });
+  const { values } = parseArgs({ options: { nom: { type: 'string' } } });
+  const input = createUserBodySchema.pick({ fullName: true }).safeParse({ fullName: values.nom });
   if (!input.success) {
     console.error(USAGE);
     return 1;
@@ -43,9 +38,8 @@ async function main(): Promise<number> {
       );
       return 0;
     }
-    print(`Compte admin « ${input.data.username} » créé.`);
-    print(`Mot de passe provisoire (affiché une seule fois) : ${result.password}`);
-    print('À la première connexion, l’admin choisit son propre mot de passe.');
+    print(`Compte admin « ${FIRST_ADMIN_USERNAME} » créé.`);
+    print('Son mot de passe se choisit à la première ouverture de l’application, sur ce PC.');
     return 0;
   } catch (error) {
     if (error instanceof AppError) {

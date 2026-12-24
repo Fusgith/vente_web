@@ -79,6 +79,15 @@ export const changePasswordBodySchema = z
 /** A password set by the admin (annexe B: comptes — admin only; H57). */
 export const setPasswordBodySchema = z.object({ password: passwordSchema }).strict();
 
+/** The shop's first account (H95): the installation asks for a full name only. */
+export const FIRST_ADMIN_USERNAME = 'admin';
+/**
+ * Whether the first admin still has to choose their password (H95): on this device (the server
+ * PC), on another one, or never again.
+ */
+export const firstPasswordStateSchema = z.object({ state: z.enum(['done', 'here', 'elsewhere']) });
+export type FirstPasswordState = z.infer<typeof firstPasswordStateSchema>['state'];
+
 /** TOTP enrolment: a current code is required when TOTP is already active. */
 export const totpEnrolBodySchema = z.object({ code: totpCodeSchema.optional() }).strict();
 export const totpConfirmBodySchema = z.object({ code: totpCodeSchema }).strict();

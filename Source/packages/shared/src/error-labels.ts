@@ -42,6 +42,8 @@ export const ERROR_LABELS = {
   LAST_ADMIN: 'Il faut au moins un admin actif : ce compte garde son rôle admin.',
   ACTIVATION_OWNER_ONLY: 'Le code d’activation ne sert qu’au compte du boss.',
   ACTIVATION_INVALID: 'Identifiant ou code d’activation incorrect, ou code expiré.',
+  FIRST_PASSWORD_CLOSED:
+    'Ce mot de passe ne se choisit plus ici : connectez-vous, ou ouvrez l’application sur le PC serveur.',
   CUSTOMER_PHONE_TAKEN: 'Ce numéro de téléphone est déjà celui d’un client du répertoire.',
   CUSTOMER_INACTIVE: 'Cette fiche client est désactivée ou fusionnée avec une autre.',
   CUSTOMER_PHONES_SAME: 'Les deux téléphones du client sont identiques.',

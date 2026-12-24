@@ -314,32 +314,35 @@ trust_cert() {
 
 admin_made() { [ -f "$DATA/premier-admin.ok" ]; }
 
-# The first administrator, once: the provisional password shows in a box it can be copied from.
+# The first administrator, once: a name only. The password is chosen in the application, which the
+# management window opens next (H95).
 first_admin() {
   admin_made && return 0
-  local login name out pw log="$LOGS/premier-admin.log"
-  login="$(dlg_input "Premier lancement : choisissez l'identifiant de l'administrateur (sans espace)." "Suivant" "admin")"
-  [ -n "$login" ] || return 1
-  name="$(dlg_input "Nom complet de l'administrateur :" "Créer le compte")"
+  local name out log="$LOGS/premier-admin.log"
+  name="$(dlg_input "Premier lancement : écrivez le nom complet de l'administrateur, la personne qui créera les autres comptes. Son identifiant sera « admin »." "Créer le compte")"
   [ -n "$name" ] || return 1
   out="$(cd "$APP" && "$NODE" --env-file="$ENV_FILE" api/dist/cli/admin-bootstrap.js \
-    --identifiant "$login" --nom "$name" 2>&1)"
-  pw="$(printf '%s\n' "$out" | sed -n 's/^Mot de passe provisoire[^:]*: //p' | tail -1)"
-  case "$out" in *"existe déjà"*) : >"$DATA/premier-admin.ok"; return 0 ;; esac # a restored base
-  if [ -z "$pw" ]; then
-    # No password in it: none was made. A program crash says nothing useful to the user.
-    printf '%s\n%s\n' "$(date)" "$out" >>"$log"
-    case "$out" in
-      *"Node.js v"*)
-        [ "$(dlg_buttons "Le compte n'a pas été créé : erreur du programme. Envoyez le fichier « premier-admin.log » à la personne qui vous a fourni l'application." "Fermer" "Montrer le fichier")" = "Montrer le fichier" ] &&
-          open -R "$log"
-        ;;
-      *) dlg_buttons "Le compte n'a pas été créé : $(printf '%s' "$out" | tail -2)" "OK" >/dev/null ;;
-    esac
-    return 1
-  fi
-  : >"$DATA/premier-admin.ok"
-  dlg_input "Compte « $login » créé. Notez ce mot de passe provisoire : il ne sera plus affiché. L'application demandera d'en choisir un autre à la première connexion." "C'est noté" "$pw" >/dev/null
+    --nom "$name" 2>&1)"
+  case "$out" in
+    *"existe déjà"*) : >"$DATA/premier-admin.ok" ;; # a restored base
+    *"Compte admin « admin » créé"*)
+      : >"$DATA/premier-admin.ok"
+      dlg_buttons "Compte créé. L'application va s'ouvrir : créez-y le mot de passe de l'administrateur. Son identifiant est « admin »." "Continuer" >/dev/null
+      ;;
+    *)
+      # A program crash says nothing useful to the user.
+      printf '%s\n%s\n' "$(date)" "$out" >>"$log"
+      case "$out" in
+        *"Node.js v"*)
+          [ "$(dlg_buttons "Le compte n'a pas été créé : erreur du programme. Envoyez le fichier « premier-admin.log » à la personne qui vous a fourni l'application." "Fermer" "Montrer le fichier")" = "Montrer le fichier" ] &&
+            open -R "$log"
+          ;;
+        *) dlg_buttons "Le compte n'a pas été créé : $(printf '%s' "$out" | tail -2)" "OK" >/dev/null ;;
+      esac
+      return 1
+      ;;
+  esac
+  return 0
 }
 
 save_now() {
