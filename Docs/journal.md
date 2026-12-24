@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 24/12/2026 — T-121 : l’installation Windows crée enfin sa base — agent : Claude Code (Opus 5.6)
+
+**Fait** : première installation réelle sous Windows, arrêtée sur « Échec : initdb (code 1) ». Cause : `initdb` abandonne lui-même les droits d’administrateur, or le dossier des données n’est ouvert qu’aux administrateurs ; il ne pouvait plus lire son mot de passe (`pw.tmp`, « Permission denied »). `installer.ps1` ouvre maintenant ce fichier et `pgdata` au compte qui installe, le temps de créer la base, puis retire ce droit. Les messages de PostgreSQL sortent en anglais : les français arrivaient illisibles dans la fenêtre.
+
+**Vérifié** : erreur reproduite à l’identique, puis disparue avec le correctif. Répétition du script entier avec les programmes livrés, dans un dossier jetable : base, 27 migrations, API, HTTPS, premier admin, connexion, sauvegarde ; puis mise à jour par-dessus, et reprise après une installation échouée ; revue ecc. **Pas encore vérifié** : les étapes qui modifient Windows, remplacées par des simulacres (services, pare-feu, certificat, tâche planifiée).
+
+**Reste** : reconstruire « Entreprise ESSAI » et l’installer sur le PC de l’utilisateur.
+
+**Décisions** : aucune hypothèse ; aucune dépendance ajoutée.
+
 ## 23/12/2026 — T-120 : le magasin sur Mac ne reste plus à moitié arrêté — agent : Claude Code (Opus 5.6)
 
 **Fait** : sur le Mac M1, la connexion donnait « Erreur interne du serveur. », puis « Serveur injoignable. ». Défaut trouvé : le numéro de processus noté pour l’API était celui du shell qui la lance, donc « Arrêter le magasin » coupait la base et laissait l’API en marche sans elle. Les programmes sont maintenant reconnus par leur ligne de commande, arrêtés de force après 5 secondes, et lancés dans leur propre session pour survivre à la fermeture de la fenêtre. Chaque démarrage arrête d’abord les restes, ceux de l’ancienne version compris. « En marche » veut dire base, API et serveur web ensemble. Une application remplacée pendant que le magasin tourne est mise à jour à l’ouverture.

@@ -25,6 +25,9 @@ $Utf8 = New-Object System.Text.UTF8Encoding $false
 $AppName = (Get-Content (Join-Path $App 'nom.json') -Raw -Encoding UTF8 | ConvertFrom-Json).name
 $Version = (Get-Content (Join-Path $App 'version.txt') -Raw).Trim()
 
+# PostgreSQL's own messages in plain English: its French ones reach the window unreadable (T-121).
+$env:LC_MESSAGES = 'C'
+
 function Step($text) { Say Cyan $text }
 
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what (code $LASTEXITCODE)" } }
@@ -227,10 +230,21 @@ if ($first) {
   Step 'Création de la base PostgreSQL'
   $pwfile = Join-Path $Data 'pw.tmp'
   [IO.File]::WriteAllText($pwfile, $values['POSTGRES_PASSWORD'], $Utf8)
-  & (Join-Path $Pg 'initdb.exe') -D $pgdata -U postgres "--pwfile=$pwfile" -E UTF8 --locale=C `
-    --locale-provider=icu --icu-locale=fr -A scram-sha-256
-  $code = $LASTEXITCODE
-  Remove-Item $pwfile -Force
+  # Started as administrator, initdb gives those rights up at once: only this user's own rights
+  # still count for it, and the data folder gives it none. Granted here, taken back below (T-121).
+  $me = '*' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  try {
+    & icacls $pgdata /grant "${me}:(OI)(CI)M" /Q | Out-Null
+    Check 'Droits du dossier de la base'
+    & icacls $pwfile /grant "${me}:R" /Q | Out-Null
+    Check 'Droits du mot de passe de la base'
+    & (Join-Path $Pg 'initdb.exe') -D $pgdata -U postgres "--pwfile=$pwfile" -E UTF8 --locale=C `
+      --locale-provider=icu --icu-locale=fr -A scram-sha-256
+    $code = $LASTEXITCODE
+  } finally {
+    Remove-Item $pwfile -Force
+    & icacls $pgdata /remove:g $me /Q | Out-Null
+  }
   if ($code -ne 0) { throw "initdb (code $code)" }
   Add-Content -Path (Join-Path $pgdata 'postgresql.conf') -Encoding Ascii -Value @(
     "listen_addresses = '127.0.0.1'", 'logging_collector = on')
