@@ -10,16 +10,21 @@ import { useId, useState, type FormEvent } from 'react';
 
 import { errorMessage } from '../api/error-message.js';
 import { usersApi } from '../api/users.js';
+import { adminLabels } from '../labels-admin.js';
 import { labels } from '../labels.js';
 import { buttonClass } from '../ui/button.js';
 
 const text = labels.accounts;
+const PARTS = ['username', 'fullName', 'roles', 'ticketLetter'] as const;
+const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 const fieldClass = 'flex flex-col gap-1.5';
 const inputClass = 'h-12 w-full rounded-control border border-rule-strong bg-white px-3 text-ink';
 
 interface AccountFormProps {
   /** null: a new account. */
   account: UserAccount | null;
+  /** Ticket letters of the other active salespeople: the first free one is proposed. */
+  takenLetters: string[];
   onSaved: (account: UserAccount, created: boolean) => void;
   onCancel: () => void;
 }
@@ -44,7 +49,7 @@ function changesOf(account: UserAccount, next: AccountFields): UpdateUserBody {
  * Creates or changes an account (T-016e, annexe B): username, name, roles, the sales clerk's ticket
  * letter (RG-USR-07), active or not. Never a deletion (RG-USR-06); secrets are set apart.
  */
-export function AccountForm({ account, onSaved, onCancel }: AccountFormProps) {
+export function AccountForm({ account, takenLetters, onSaved, onCancel }: AccountFormProps) {
   const id = useId();
   const [username, setUsername] = useState(account?.username ?? '');
   const [fullName, setFullName] = useState(account?.fullName ?? '');
@@ -63,12 +68,19 @@ export function AccountForm({ account, onSaved, onCancel }: AccountFormProps) {
     ticketLetter: sales ? letter.trim().toUpperCase() : null,
   };
   const next = { ...body, isActive };
-  const valid = createUserBodySchema.safeParse(body).success;
+  const check = createUserBodySchema.safeParse(body);
+  const valid = check.success;
+  // Said in words under the button: a greyed button alone does not tell what is missing.
+  const wrong = new Set(check.error?.issues.map((issue) => String(issue.path[0])));
+  const missing = PARTS.filter((part) => wrong.has(part)).map((part) => text.missingParts[part]);
   const changes = account && changesOf(account, next);
   const ready = valid && !busy && (changes === null || Object.keys(changes).length > 0);
 
-  const toggle = (role: Role, on: boolean) =>
+  const toggle = (role: Role, on: boolean) => {
     setRoles((list) => (on ? [...list, role] : list.filter((kept) => kept !== role)));
+    if (role === 'sales' && on && letter === '')
+      setLetter(ALPHABET.find((free) => !takenLetters.includes(free)) ?? '');
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -112,28 +124,46 @@ export function AccountForm({ account, onSaved, onCancel }: AccountFormProps) {
             {text.usernameHint}
           </span>
         </div>
-        <label htmlFor={`${id}-name`} className={fieldClass}>
-          <span className="font-semibold">{text.fullName}</span>
+        <div className={fieldClass}>
+          <label htmlFor={`${id}-name`} className="font-semibold">
+            {text.fullName}
+          </label>
           <input
             id={`${id}-name`}
+            aria-describedby={`${id}-name-hint`}
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
             className={inputClass}
           />
-        </label>
+          <span id={`${id}-name-hint`} className="text-14 text-ink-2">
+            {text.fullNameHint}
+          </span>
+        </div>
       </div>
-      <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
-        <legend className="mb-1.5 font-semibold">{text.roles}</legend>
+      <fieldset
+        className="grid gap-x-5 gap-y-3 sm:grid-cols-2"
+        aria-describedby={`${id}-roles-hint`}
+      >
+        <legend className="font-semibold">{text.roles}</legend>
+        <p id={`${id}-roles-hint`} className="text-14 text-ink-2 sm:col-span-2">
+          {text.rolesHint}
+        </p>
         {ROLES.map((role) => (
-          <label key={role} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={roles.includes(role)}
-              onChange={(event) => toggle(role, event.target.checked)}
-              className="size-5"
-            />
-            {ROLE_LABELS[role]}
-          </label>
+          <div key={role}>
+            <label className="flex items-center gap-2 font-semibold">
+              <input
+                type="checkbox"
+                aria-describedby={`${id}-${role}-hint`}
+                checked={roles.includes(role)}
+                onChange={(event) => toggle(role, event.target.checked)}
+                className="size-5"
+              />
+              {ROLE_LABELS[role]}
+            </label>
+            <span id={`${id}-${role}-hint`} className="ml-7 block text-14 text-ink-2">
+              {adminLabels.roleHints[role]}
+            </span>
+          </div>
         ))}
       </fieldset>
       {sales && (
@@ -150,7 +180,7 @@ export function AccountForm({ account, onSaved, onCancel }: AccountFormProps) {
             className={`${inputClass} figures w-20 text-center text-18 font-semibold`}
           />
           <span id={`${id}-letter-hint`} className="text-14 text-ink-2">
-            {text.ticketLetterHint}
+            {text.ticketLetterHint(letter || 'A')}
           </span>
         </div>
       )}
@@ -173,6 +203,7 @@ export function AccountForm({ account, onSaved, onCancel }: AccountFormProps) {
           {failure}
         </p>
       )}
+      {missing.length > 0 && <p className="text-ink-2">{text.missing(missing)}</p>}
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={!ready} className={buttonClass('primary', 'md')}>
           {busy ? text.saving : account ? text.save : text.create}

@@ -5,6 +5,9 @@ import { labels } from '../labels.js';
 import { Icon, type IconName } from '../ui/Icon.js';
 import { useStatusLine } from './status-line.js';
 
+/** The logo given when the installation was built, else the default one (H94). */
+const APP_ICON = import.meta.env.VITE_APP_ICON ?? '/icons/icon.svg';
+
 /** Which cloth: its colour says where you are (indigo Ventes, green Caisse…). */
 export type FrameWorkspace = 'login' | Role;
 
@@ -49,7 +52,7 @@ export function Frame({
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 pl-4">
         <div className="flex h-12 min-w-0 items-center gap-4">
           <span className="flex items-center gap-2.5">
-            <img src="/icons/icon.svg" alt="" width={32} height={32} className="size-8" />
+            <img src={APP_ICON} alt="" width={32} height={32} className="size-8 object-contain" />
             <Wordmark className="type-wordmark text-21 leading-none whitespace-nowrap">
               {labels.appName}
             </Wordmark>

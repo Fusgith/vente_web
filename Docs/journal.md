@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 24/12/2026 — T-126 : l’écran de l’administrateur en onglets, avec ses explications — agent : Claude Code (Opus 5.6)
+
+**Fait** : la longue page de l’administrateur devient huit onglets. « Premiers pas » s’ouvre en premier : quatre étapes, chacune « Fait » ou « À faire » d’après les données du magasin. Chaque champ dit à quoi il sert (lettre de ticket, rôles, délais). « Postes du magasin » devient « Appareils du magasin », avec la différence entre un compte (une personne) et un poste (un appareil) ; appairer demande confirmation et dit la conséquence. Le journal a son onglet, chargé page par page. Après la création d’un compte, le mot de passe se donne tout de suite. Le logo de l’application s’affiche dans le bandeau, celui du magasin sur l’écran de connexion et dans l’onglet « Magasin ». Guide et images refaits.
+
+**Vérifié** : types, lint, 914 tests, construction, images du guide prises dans l’application réelle.
+
+**Reste** : reconstruire l’installation et mettre à jour le PC de l’utilisateur. Écrans du responsable et du boss inchangés.
+
+**Décisions** : H94.
+
 ## 24/12/2026 — T-125 : l’application Mac s’installe et se met à jour seule — agent : Claude Code (Opus 5.6)
 
 **Fait** : sur le Mac, l’utilisateur ouvre le `.zip` puis l’application, c’est tout. Elle ferme l’ancienne fenêtre, prend la place de l’ancienne version dans Applications, puis arrête le magasin, sauvegarde, met la base à jour et relance. Un fichier plus ancien ne remplace jamais une version plus récente ; une copie ratée laisse l’ancienne application intacte ; une application abîmée se répare en rouvrant le `.zip`. Notice du Mac réécrite.

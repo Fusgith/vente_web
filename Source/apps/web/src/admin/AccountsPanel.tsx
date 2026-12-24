@@ -45,6 +45,8 @@ export function AccountsPanel() {
   const [loadedAt, setLoadedAt] = useState(0);
   // null: no form; 'new': a new account; otherwise the account being changed.
   const [editing, setEditing] = useState<UserAccount | 'new' | null>(null);
+  // The account just created: only its way in is left to set, without it the account opens nothing.
+  const [fresh, setFresh] = useState(false);
 
   useEffect(() => {
     usersApi.list().then(
@@ -62,14 +64,21 @@ export function AccountsPanel() {
         ? [...(list ?? []), account]
         : (list?.map((kept) => (kept.id === account.id ? account : kept)) ?? null),
     );
-    setEditing(null);
+    setEditing(created ? account : null);
+    setFresh(created);
     say((created ? text.created : text.saved)(account.fullName), 'check');
   };
 
   // A secret changed: the form stays open on the same account.
   const changed = (account: UserAccount) => {
     setAccounts((list) => list?.map((kept) => (kept.id === account.id ? account : kept)) ?? null);
-    setEditing(account);
+    // The owner's code stays on the screen to be written down; a password is set, that is all.
+    setEditing(fresh && account.hasPassword ? null : account);
+    if (account.hasPassword) setFresh(false);
+  };
+  const close = () => {
+    setEditing(null);
+    setFresh(false);
   };
 
   return (
@@ -99,13 +108,19 @@ export function AccountsPanel() {
           {failure}
         </p>
       )}
-      {editing !== null && (
+      {editing !== null && !fresh && (
         <AccountForm
           key={editing === 'new' ? 'new' : editing.id}
           account={editing === 'new' ? null : editing}
+          takenLetters={(accounts ?? []).flatMap((kept) =>
+            kept.isActive && kept.ticketLetter && kept !== editing ? [kept.ticketLetter] : [],
+          )}
           onSaved={saved}
-          onCancel={() => setEditing(null)}
+          onCancel={close}
         />
+      )}
+      {editing !== null && editing !== 'new' && fresh && (
+        <p className="px-4 font-semibold">{text.next(editing.fullName)}</p>
       )}
       {editing !== null && editing !== 'new' && (
         <AccountSecrets
@@ -114,6 +129,15 @@ export function AccountsPanel() {
           locked={isLocked(editing, loadedAt)}
           onChanged={changed}
         />
+      )}
+      {fresh && (
+        <button
+          type="button"
+          onClick={close}
+          className={buttonClass('secondary', 'md', 'mx-4 self-start')}
+        >
+          {text.finish}
+        </button>
       )}
       {accounts && (
         <div className="overflow-x-auto">

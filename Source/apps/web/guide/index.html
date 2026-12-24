@@ -1141,23 +1141,30 @@
         <a class="back" href="#accueil">Retour à l’accueil</a>
         <h2>Je règle l’application</h2>
         <p class="lead">
-          Administrateur. Ces réglages se font une fois, avant d’ouvrir le magasin.
+          Administrateur. Ces réglages se font une fois, avant d’ouvrir le magasin. L’onglet
+          <b class="ui">Premiers pas</b> s’ouvre en premier : il dit ce qui est fait et ce qui reste
+          à faire.
         </p>
-
+        <figure>
+          <img
+            src="admin-premiers-pas.webp"
+            alt="Premiers pas : les quatre étapes, faites ou à faire"
+          />
+        </figure>
         <ol class="way">
           <li>
             <h3>remplir la fiche du magasin</h3>
             <p>
-              Dans <b class="ui">Paramètres</b> : nom, adresse, téléphone, NIF, STAT. C’est ce qui
+              Onglet <b class="ui">Magasin</b> : nom, adresse, téléphone, NIF, STAT. C’est ce qui
               s’imprime sur les factures. Terminez par <b class="ui">Enregistrer</b>.
             </p>
             <figure>
-              <img src="admin-parametres.webp" alt="Paramètres du magasin" />
+              <img src="admin-parametres.webp" alt="Fiche du magasin" />
             </figure>
           </li>
           <li>
             <h3>créer un compte par personne</h3>
-            <p>Dans <b class="ui">Comptes</b>, touchez <b class="ui">Nouveau compte</b>.</p>
+            <p>Onglet <b class="ui">Comptes</b>, touchez <b class="ui">Nouveau compte</b>.</p>
             <ol class="touch">
               <li>Tapez un identifiant court, sans espace.</li>
               <li>Tapez le nom complet.</li>
@@ -1170,7 +1177,10 @@
                 alt="Nouveau compte : 1 identifiant, 2 nom complet, 3 rôles, 4 Créer le compte"
               />
             </figure>
-            <p class="good">Pour un commercial, donnez aussi la lettre de ses tickets : A, B, C…</p>
+            <p class="good">
+              Un commercial a aussi une lettre de ticket : avec la lettre A, ses clients reçoivent
+              les tickets A1, A2, A3… L’application propose la première lettre libre.
+            </p>
           </li>
           <li>
             <h3>lui donner un mot de passe</h3>
@@ -1190,11 +1200,12 @@
             </p>
           </li>
           <li>
-            <h3>déclarer les appareils</h3>
+            <h3>déclarer les appareils, si vous le voulez</h3>
             <p>
-              Dans <b class="ui">Postes du magasin</b>, ajoutez chaque tablette, caisse et comptoir.
-              Puis, sur l’appareil lui-même, connectez-vous en administrateur et touchez
-              <b class="ui">Appairer cet appareil</b>.
+              Un compte est une personne ; un poste est un appareil. Onglet
+              <b class="ui">Appareils</b>, ajoutez chaque tablette, caisse et comptoir. Puis, sur
+              l’appareil lui-même, connectez-vous en administrateur et touchez
+              <b class="ui">Appairer cet appareil</b>, puis <b class="ui">Oui, appairer</b>.
             </p>
             <figure>
               <img
@@ -1204,7 +1215,8 @@
             </figure>
             <p class="care">
               Dès qu’un appareil est appairé, tous les autres doivent l’être pour travailler.
-              Faites-les tous le même jour.
+              Faites-les tous le même jour. Un appareil appairé par erreur se libère en décochant
+              <b class="ui">Actif</b> sur sa ligne.
             </p>
           </li>
         </ol>
@@ -1248,7 +1260,7 @@
         </figure>
         <ol>
           <li>
-            L’administrateur ouvre <b class="ui">Postes du magasin</b>, ajoute un « Écran public »
+            L’administrateur ouvre l’onglet <b class="ui">Appareils</b>, ajoute un « Écran public »
             et touche <b class="ui">Adresse de l’écran</b>.
           </li>
           <li>Ouvrez cette adresse sur la télévision ou le PC, en plein écran.</li>
@@ -1369,7 +1381,7 @@
             </tr>
             <tr>
               <td>« Écran public indisponible » ou « Borne indisponible »</td>
-              <td>L’administrateur vérifie l’adresse et le poste dans « Postes du magasin ».</td>
+              <td>L’administrateur vérifie l’adresse et le poste dans l’onglet « Appareils ».</td>
             </tr>
             <tr>
               <td>Le boss ne reçoit pas de notification</td>

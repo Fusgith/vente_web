@@ -5,6 +5,7 @@ import { labels } from '../labels.js';
 import { Frame } from '../shell/Frame.js';
 import { trialDaysLeft, useTrial } from '../trial/context.js';
 import { buttonClass, sheetClass } from '../ui/button.js';
+import { StoreLogo } from '../ui/StoreLogo.js';
 import type { ResumeHint } from './context.js';
 import { PasswordLogin } from './PasswordLogin.js';
 
@@ -30,6 +31,7 @@ export function LoginScreen({ notice, resume }: LoginScreenProps) {
       {...(notice ? { noteIcon: 'lock' as const } : {})}
     >
       <div className={`${sheetClass} mx-auto my-auto w-full max-w-xl p-5 sm:p-6`}>
+        <StoreLogo className="mx-auto mb-4 max-h-24" />
         <PasswordLogin initialUsername={resume?.username ?? ''} />
         <GuideButton
           chapter="connexion"

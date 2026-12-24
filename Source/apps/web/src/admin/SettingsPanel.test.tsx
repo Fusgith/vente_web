@@ -26,7 +26,7 @@ async function mount(handlers: Parameters<typeof fakeApi>[0]) {
     <RealtimeProvider me={meFor({ user: { ...RIJA, roles: ['admin'] }, activeRole: 'admin' })}>
       <StatusLineProvider>
         <Frame workspace="admin" name={labels.workspaces.admin.title}>
-          <SettingsPanel />
+          <SettingsPanel part="sales" />
         </Frame>
       </StatusLineProvider>
     </RealtimeProvider>,
@@ -35,7 +35,7 @@ async function mount(handlers: Parameters<typeof fakeApi>[0]) {
   return api;
 }
 
-const panel = () => within(screen.getByRole('region', { name: text.title }));
+const panel = () => within(screen.getByRole('region', { name: text.parts.sales.title }));
 const band = () => within(screen.getByRole('contentinfo')).getByRole('status');
 const type = async (name: string, value: string) =>
   fireEvent.change(await panel().findByLabelText(name), { target: { value } });
@@ -62,6 +62,13 @@ describe('the admin’s settings (CDC métier §13, T-013)', () => {
       { value: ['Divers', 'Gros contrat'] },
     ]);
     expect(api.callsTo('PUT /settings/quote_prefix')).toEqual([]);
+  });
+
+  it('shows only the settings of its tab, each with what it is for (H94)', async () => {
+    await mount({ [READ]: ok({ values: VALUES }) });
+    const rate = await panel().findByLabelText(text.fields['vat_rate'] ?? '');
+    expect(rate).toHaveAccessibleDescription(text.hints['vat_rate'] ?? '');
+    expect(panel().queryByLabelText(text.fields['kiosk.idle_seconds'] ?? '')).toBeNull();
   });
 
   it('names the setting the server refused', async () => {

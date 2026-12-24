@@ -30,6 +30,7 @@ import { quoteRoutes } from './quotes.js';
 import { registerClosingRoutes } from './register-closing.js';
 import { stationRoutes } from './stations.js';
 import { stockRoutes } from './stock.js';
+import { storeLogoRoutes } from './store-logo.js';
 import { supervisionRoutes } from './supervision.js';
 import { dashboardRoutes } from './dashboard.js';
 import { exportRoutes } from './exports.js';
@@ -39,6 +40,7 @@ import { userRoutes } from './users.js';
 /** Everything under `/api/v1` (CDC technique section 6); `/healthz` stays at the root. */
 export const apiRoutes: FastifyPluginAsync<{ env: Env }> = async (app, { env }) => {
   await app.register(trialRoutes);
+  await app.register(storeLogoRoutes, { env });
   await app.register(authRoutes, { env });
   await app.register(authCredentialRoutes, { env });
   await app.register(userRoutes);

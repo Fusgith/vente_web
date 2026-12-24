@@ -5,8 +5,11 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { DEMO_PASSWORDS } from '../apps/api/prisma/seed/data.js';
 import { accountsLabels } from '../apps/web/src/labels-accounts.js';
+import { adminLabels } from '../apps/web/src/labels-admin.js';
 import { deliveryLabels } from '../apps/web/src/labels-delivery.js';
 import { registerLabels } from '../apps/web/src/labels-register.js';
+import { settingsLabels } from '../apps/web/src/labels-settings.js';
+import { stationsLabels } from '../apps/web/src/labels-stations.js';
 import { PHONE, shot, TABLET } from './guide-shot.js';
 
 // The user guide's pictures (apps/web/guide, T-107): one pass over every role on the demo seed.
@@ -59,6 +62,9 @@ async function addLine(page: Page, entry: string, unit: RegExp) {
   await button(page, unit).first().click();
 }
 
+const tab = (page: Page, name: keyof typeof adminLabels.tabs) =>
+  page.getByRole('tab', { name: adminLabels.tabs[name], exact: true }).click();
+
 /** A panel by its title: the section (or block) around its heading. */
 const panel = (page: Page, title: string) =>
   page
@@ -87,23 +93,32 @@ test('images du guide', async ({ browser }) => {
   // The admin first: the public display on, so that the calls show on it.
   const admin = await signIn(browser, 'admin');
   await section('admin', admin, async () => {
-    const stations = region(admin, 'Postes du magasin');
+    await shot(admin, 'admin-premiers-pas', {
+      of: region(admin, adminLabels.start.title),
+    });
+    await tab(admin, 'devices');
+    const stations = region(admin, stationsLabels.title);
     // Saved first, then shown checked: click, and wait for it.
     await stations.getByLabel('Actif : Écran public').click();
     await expect(stations.getByLabel('Actif : Écran public')).toBeChecked();
-    await stations.getByLabel('Nom', { exact: true }).fill('Borne entrée');
+    await stations.getByLabel(stationsLabels.name, { exact: true }).fill('Borne entrée');
     await stations.getByLabel('Type').selectOption({ label: 'Borne libre-service' });
     await stations.getByRole('button', { name: 'Ajouter le poste' }).click();
     await expect(stations.getByRole('link', { name: 'Adresse de la borne' })).toBeVisible();
     await shot(admin, 'admin-postes', { of: stations });
-    const settings = region(admin, 'Paramètres');
+    const settings = region(admin, settingsLabels.parts.devices.title);
     await settings.getByLabel('Écran public allumé').click();
     await expect(settings.getByLabel('Écran public allumé')).toBeChecked();
     await settings.getByRole('button', { name: 'Enregistrer' }).click();
     await admin.waitForTimeout(800);
-    await shot(admin, 'admin-parametres', { of: settings, maxHeight: 620 });
+    await tab(admin, 'store');
+    await shot(admin, 'admin-parametres', {
+      of: region(admin, settingsLabels.parts.store.title),
+      maxHeight: 620,
+    });
   });
   await section('admin-comptes', admin, async () => {
+    await tab(admin, 'accounts');
     const accounts = region(admin, 'Comptes');
     await shot(admin, 'admin-comptes', { of: accounts, maxHeight: 560 });
     await accounts.getByRole('button', { name: accountsLabels.add }).click();
@@ -114,7 +129,7 @@ test('images du guide', async ({ browser }) => {
     const create = accounts.getByRole('button', { name: accountsLabels.create });
     await shot(admin, 'admin-1-compte', {
       of: accounts,
-      maxHeight: 390,
+      maxHeight: 640,
       marks: [
         accounts.getByLabel(accountsLabels.username),
         accounts.getByLabel(accountsLabels.fullName),
@@ -347,7 +362,8 @@ test('images du guide', async ({ browser }) => {
   });
 
   await section('borne', admin, async () => {
-    const link = region(admin, 'Postes du magasin').getByRole('link', {
+    await tab(admin, 'devices');
+    const link = region(admin, stationsLabels.title).getByRole('link', {
       name: 'Adresse de la borne',
     });
     const href = await link.getAttribute('href');

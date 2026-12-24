@@ -1,10 +1,7 @@
 import { ROLE_LABELS, type AuthMe, type Role } from '@vente-web/shared';
 import { useState, type ReactNode } from 'react';
 
-import { AccountsPanel } from '../admin/AccountsPanel.js';
-import { SalesDiscountPanel } from '../admin/SalesDiscountPanel.js';
-import { SettingsPanel } from '../admin/SettingsPanel.js';
-import { StationsPanel } from '../admin/StationsPanel.js';
+import { AdminWorkspace } from '../admin/AdminWorkspace.js';
 import { errorMessage } from '../api/error-message.js';
 import { useAuth } from '../auth/context.js';
 import { switchableRoles } from '../auth/roles.js';
@@ -197,33 +194,7 @@ function Workspace({ role, me }: { role: Role; me: AuthMe }) {
       </div>
     );
   }
-  if (role === 'admin') {
-    return (
-      <div className="flex flex-col pb-8">
-        <header className="mx-auto mt-8 w-full max-w-4xl px-4">
-          <h1 className="type-title">{labels.workspaces.admin.title}</h1>
-        </header>
-        {/* RG-USR-04 (T-112): the admin's own authenticator, for access from outside the shop. */}
-        <TotpPanel me={me} />
-        {/* Annexe B, RG-USR-06: the admin manages the accounts, never deletes one. */}
-        <AccountsPanel />
-        {/* RG-IMP-08: the admin imports the catalog too, never an inventory. */}
-        <ImportsPanel canStocktake={false} />
-        {/* RG-USR-09 (H71): the shop’s stations and the pairing of its devices. */}
-        <StationsPanel />
-        {/* RG-STK-02 (H45): how long a validated order keeps its goods. */}
-        <ReservationDaysPanel />
-        {/* H60: whether the salesperson discounts at all. */}
-        <SalesDiscountPanel />
-        {/* CDC métier §13: what the shop prints and proposes. */}
-        <SettingsPanel />
-        {/* RG-EXP-01 à 03: the Excel exports the role may take. */}
-        <ExportsPanel role={role} />
-        {/* RG-AUD-01: who did what, read only. */}
-        <AuditLogPanel />
-      </div>
-    );
-  }
+  if (role === 'admin') return <AdminWorkspace me={me} />;
   // The owner: the requests first, then the dashboard and the settings only the owner sets.
   return (
     <div className="flex flex-col pb-8">

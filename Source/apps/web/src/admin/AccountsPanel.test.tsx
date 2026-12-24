@@ -72,7 +72,7 @@ describe('AccountsPanel — the admin’s accounts (T-016e, annexe B, RG-USR-06)
     expect(rowOf('admin').getByText(text.access.passwordToChange)).toBeInTheDocument();
   });
 
-  it('creates a sales account: the ticket letter is asked for a sales clerk only', async () => {
+  it('creates a sales account: a free ticket letter is proposed, then the way in is asked', async () => {
     const LOVA = account({
       id: LOVA_ID,
       username: 'lova',
@@ -94,13 +94,22 @@ describe('AccountsPanel — the admin’s accounts (T-016e, annexe B, RG-USR-06)
     expect(create).toBeDisabled();
     expect(form.queryByLabelText(text.ticketLetter)).not.toBeInTheDocument();
     fireEvent.click(form.getByRole('checkbox', { name: 'Commercial' }));
+    // RG-USR-07: A is taken by Rija.
+    expect(form.getByLabelText(text.ticketLetter)).toHaveValue('B');
+    expect(create).toBeEnabled();
+    fireEvent.change(form.getByLabelText(text.ticketLetter), { target: { value: '' } });
     expect(create).toBeDisabled();
+    expect(form.getByText(text.missing([text.missingParts.ticketLetter]))).toBeInTheDocument();
     fireEvent.change(form.getByLabelText(text.ticketLetter), { target: { value: 'b' } });
     fireEvent.click(create);
 
     expect(await panel().findByRole('cell', { name: 'lova' })).toBeInTheDocument();
-    expect(panel().queryByRole('form')).not.toBeInTheDocument();
+    expect(panel().queryByRole('form', { name: text.formNew })).not.toBeInTheDocument();
     expect(band()).toHaveTextContent(text.created('Lova Ranaivo'));
+    // H94: without a password the account opens nothing, so it is asked at once.
+    expect(panel().getByText(text.next('Lova Ranaivo'))).toBeInTheDocument();
+    fireEvent.click(panel().getByRole('button', { name: text.finish }));
+    expect(panel().queryByText(text.next('Lova Ranaivo'))).not.toBeInTheDocument();
     expect(api.callsTo('POST /users')[0]?.body).toEqual({
       username: 'lova',
       fullName: 'Lova Ranaivo',

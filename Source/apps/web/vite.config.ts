@@ -95,6 +95,10 @@ export default defineConfig({
   // Read by `labels.appName`; the tests, without this, fall back to the shared default.
   define: {
     'import.meta.env.VITE_APP_NAME': JSON.stringify(appName),
+    // The icon of every screen's top band: the application's own logo once built with one.
+    'import.meta.env.VITE_APP_ICON': JSON.stringify(
+      iconsDir === null ? '/icons/icon.svg' : '/icons/icon-192.png',
+    ),
   },
   server: {
     port: 5173,

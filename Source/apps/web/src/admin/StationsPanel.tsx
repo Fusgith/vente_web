@@ -5,7 +5,7 @@ import {
   type StationType,
   type UpdateStation,
 } from '@vente-web/shared';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 
 import { errorMessage } from '../api/error-message.js';
 import { stationsApi } from '../api/stations.js';
@@ -25,12 +25,15 @@ const ROW = `${CELL} h-14 border-b border-rule py-1`;
  * pairs the device they are on to one of them; the display shows its address instead.
  */
 export function StationsPanel() {
+  const id = useId();
   const { say } = useStatusLine();
   const [stations, setStations] = useState<Station[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [type, setType] = useState<StationType>('SALES');
   const [name, setName] = useState('');
+  // The station about to take this device: pairing acts at once, so its effect is said first.
+  const [asking, setAsking] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -77,6 +80,7 @@ export function StationsPanel() {
     });
   const pair = (station: Station) =>
     run(stationsApi.pair(station.id), ({ station: paired, key }) => {
+      setAsking(null);
       put(paired);
       if (saveStationKey(key)) say(text.paired(paired.name), 'check');
       else setFailure(text.notKept);
@@ -91,40 +95,52 @@ export function StationsPanel() {
         <h2 id="stations" className="type-title">
           {text.title}
         </h2>
+        <p className="font-semibold">{text.difference}</p>
         <p className="text-ink-2">{text.help}</p>
+        <p className="text-ink-2">{text.howTo}</p>
       </header>
       {failure && (
         <p role="alert" className="font-semibold text-madder">
           {failure}
         </p>
       )}
-      <form onSubmit={add} className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 font-semibold">
-          {text.type}
-          <select
-            value={type}
-            onChange={(event) => setType(event.target.value as StationType)}
-            className={FIELD}
-          >
-            {STATION_TYPES.map((value) => (
-              <option key={value} value={value}>
-                {text.types[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-1 flex-col gap-1 font-semibold">
-          {text.name}
-          <input
-            value={name}
-            maxLength={80}
-            onChange={(event) => setName(event.target.value)}
-            className={FIELD}
-          />
-        </label>
-        <button type="submit" disabled={busy || !name.trim()} className={buttonClass('primary')}>
-          {text.add}
-        </button>
+      <form onSubmit={add} className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 font-semibold">
+            {text.type}
+            <select
+              value={type}
+              aria-describedby={`${id}-type`}
+              onChange={(event) => setType(event.target.value as StationType)}
+              className={FIELD}
+            >
+              {STATION_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {text.types[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-1 flex-col gap-1 font-semibold">
+            {text.name}
+            <input
+              value={name}
+              aria-describedby={`${id}-name`}
+              maxLength={80}
+              onChange={(event) => setName(event.target.value)}
+              className={FIELD}
+            />
+          </label>
+          <button type="submit" disabled={busy || !name.trim()} className={buttonClass('primary')}>
+            {text.add}
+          </button>
+        </div>
+        <p id={`${id}-name`} className="text-14 text-ink-2">
+          {text.nameHint}
+        </p>
+        <p id={`${id}-type`} className="text-14 text-ink-2">
+          {text.types[type]} : {text.typeHints[type]}
+        </p>
       </form>
       {stations?.length === 0 && <p className="text-ink-2">{text.empty}</p>}
       {!!stations?.length && (
@@ -181,15 +197,24 @@ export function StationsPanel() {
                             ? text.pairedOn(formatDate(station.pairedAt))
                             : text.unpaired}
                         </span>
-                        <button
-                          type="button"
-                          disabled={busy || !station.isActive}
-                          onClick={() => pair(station)}
-                          className={buttonClass('secondary')}
-                          aria-label={`${text.pair} : ${station.name}`}
-                        >
-                          {text.pair}
-                        </button>
+                        {asking === station.id ? (
+                          <PairingQuestion
+                            station={station}
+                            busy={busy}
+                            onConfirm={() => pair(station)}
+                            onCancel={() => setAsking(null)}
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy || !station.isActive}
+                            onClick={() => setAsking(station.id)}
+                            className={buttonClass('secondary')}
+                            aria-label={`${text.pair} : ${station.name}`}
+                          >
+                            {text.pair}
+                          </button>
+                        )}
                       </div>
                     )}
                   </td>
@@ -199,6 +224,41 @@ export function StationsPanel() {
           </table>
         </div>
       )}
+      {!!stations?.length && <p className="text-14 text-ink-2">{text.release}</p>}
     </section>
+  );
+}
+
+/** What pairing changes for the device in hand, before it does (RG-USR-09). */
+function PairingQuestion({
+  station,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  station: Station;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2 py-2">
+      <p role="alert" className="text-14">
+        {text.confirm(station.name, station.type)}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onConfirm}
+          className={buttonClass('primary')}
+        >
+          {text.confirmGo}
+        </button>
+        <button type="button" onClick={onCancel} className={buttonClass('secondary')}>
+          {text.cancel}
+        </button>
+      </div>
+    </div>
   );
 }

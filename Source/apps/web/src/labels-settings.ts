@@ -1,7 +1,20 @@
 /** The « Paramètres » screen of the admin (CDC métier §13, T-013); `labels.settings`. */
 export const settingsLabels = {
-  title: 'Paramètres',
-  help: 'Ce que le magasin imprime et propose. Une liste s’écrit un élément par ligne.',
+  /** One part per tab of the admin's space (H94). */
+  parts: {
+    store: {
+      title: 'Fiche du magasin',
+      help: 'Ces lignes s’impriment en haut de vos devis et de vos factures. Une ligne vide ne s’imprime pas.',
+    },
+    sales: {
+      title: 'Factures, délais et listes',
+      help: 'Les valeurs déjà remplies conviennent pour commencer : changez seulement ce qui diffère chez vous.',
+    },
+    devices: {
+      title: 'Réglages des appareils',
+      help: 'Les valeurs déjà remplies conviennent pour commencer.',
+    },
+  },
   groups: {
     store: 'Magasin',
     invoice: 'Facture et caisse',
@@ -40,6 +53,36 @@ export const settingsLabels = {
     'kiosk.max_baskets_per_hour': 'Paniers par heure et par borne au plus',
     'session.lock_minutes.tablet': 'Tablette (minutes)',
     'session.lock_minutes.register': 'Caisse (minutes)',
+  } as Record<string, string>,
+  /** What each setting is for, and what to type in it. */
+  hints: {
+    'store.legal.name': 'Le nom que lisent vos clients.',
+    'store.legal.address': 'Rue ou lot, quartier, ville.',
+    'store.legal.nif': 'Numéro d’identification fiscale, sur votre carte fiscale.',
+    'store.legal.stat': 'Numéro statistique, remis par l’INSTAT.',
+    'store.legal.rcs': 'Registre du commerce, si vous y êtes inscrit.',
+    'store.legal.footer': 'Phrase en bas de page, par exemple « Merci de votre visite ».',
+    vat_enabled: 'À cocher seulement si le magasin est assujetti à la TVA.',
+    vat_rate: 'Sert seulement si la TVA est appliquée.',
+    vat_notice: 'Phrase imprimée sur la facture quand la TVA n’est pas appliquée.',
+    cash_rounding: 'Exemple : 100 arrondit un paiement en espèces à la centaine d’Ariary.',
+    invoice_prefix: 'Lettres placées devant le numéro de chaque facture.',
+    credit_note_prefix: 'Lettres placées devant le numéro de chaque avoir (retour d’un client).',
+    quote_prefix: 'Lettres placées devant le numéro de chaque devis.',
+    day_end_time:
+      'Heure où la journée se termine (par exemple 23:59) : une commande non payée expire et rend ses articles au stock.',
+    quote_validity_days: 'Au-delà, le devis expire.',
+    promo_code_days: 'Durée proposée quand le boss crée un code promo.',
+    'discount_code.length': 'Nombre de caractères d’un code promo créé par le boss.',
+    customer_categories: 'Un élément par ligne : les choix proposés dans la fiche d’un client.',
+    discount_reasons: 'Un élément par ligne : les choix proposés pour justifier une remise.',
+    adjustment_reasons: 'Un élément par ligne : les choix proposés pour corriger un stock.',
+    'display.enabled': 'La télévision qui appelle les numéros de ticket.',
+    'display.last_calls': 'Combien de numéros restent visibles après leur appel.',
+    'kiosk.idle_seconds': 'Le panier d’un client parti s’efface après ce délai.',
+    'kiosk.max_baskets_per_hour': 'Évite qu’une borne soit remplie de faux paniers.',
+    'session.lock_minutes.tablet': 'Sans y toucher, l’écran redemande le mot de passe.',
+    'session.lock_minutes.register': 'Sans y toucher, l’écran redemande le mot de passe.',
   } as Record<string, string>,
   save: 'Enregistrer',
   unchanged: 'Aucun changement.',

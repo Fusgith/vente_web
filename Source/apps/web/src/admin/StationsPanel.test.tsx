@@ -65,11 +65,14 @@ describe('the shop’s stations (T-015, RG-USR-09, H71)', () => {
       target: { value: 'Tablette 1' },
     });
     fireEvent.click(panel().getByRole('button', { name: text.add }));
-    await waitFor(() => expect(band()).toHaveTextContent(text.added('Tablette 1')));
+    await waitFor(() => expect(band().textContent).toContain(text.added('Tablette 1')));
     expect(api.callsTo('POST /stations')[0]?.body).toEqual({ type: 'SALES', name: 'Tablette 1' });
 
     fireEvent.click(panel().getByRole('button', { name: `${text.pair} : Tablette 1` }));
-    await waitFor(() => expect(band()).toHaveTextContent(text.paired('Tablette 1')));
+    // What pairing changes for this device is said before it happens.
+    expect(panel().getByRole('alert').textContent).toContain(text.confirm('Tablette 1', 'SALES'));
+    fireEvent.click(panel().getByRole('button', { name: text.confirmGo }));
+    await waitFor(() => expect(band().textContent).toContain(text.paired('Tablette 1')));
     expect(readStationKey()).toBe('cle-tablette');
     expect(panel().getByText(text.pairedOn('19/10/2026'))).toBeInTheDocument();
   });
