@@ -2,6 +2,16 @@
 
 Entrées en ordre antichronologique (la plus récente en tête). Gabarit : `03-cdc-agent-ia.md` §5.1.
 
+## 24/12/2026 — T-122 : le premier compte se crée enfin sur Mac — agent : Claude Code (Opus 5.6)
+
+**Fait** : sur le Mac M1, « Le compte n’a pas été créé : Node.js v24.15.0 ». Cause : sur Mac, l’application est lancée à travers un lien (`~/VenteWeb/app`) ; `migrate.js` ne se reconnaissait pas derrière ce lien, se terminait sans rien faire et sans erreur. La base restait vide, d’où aussi « Erreur interne du serveur » à la connexion. Défaut présent depuis la première version Mac (T-110). Le programme suit maintenant le lien ; le démarrage vérifie que les tables existent et répare une base vide ; tant que le compte administrateur manque, la fenêtre propose « Créer le compte administrateur ».
+
+**Vérifié** : erreur reproduite à l’identique avec la version livrée, puis disparue. Scripts du Mac rejoués à partir de l’état du Mac de l’utilisateur (version notée comme installée, base vide) : base réparée, compte créé ; API scellée comme à la livraison : connexion acceptée, choix du mot de passe demandé. Nouveau test automatique, 909 tests passés. **Pas encore vérifié sur le Mac** : fenêtres simulées, programmes Windows à la place de ceux du Mac.
+
+**Reste** : reconstruire la version Mac et l’ouvrir sur le M1. Proposé, sans réponse : une version d’essai en un seul programme, sur le modèle de process_creator.
+
+**Décisions** : aucune hypothèse ; aucune dépendance ajoutée.
+
 ## 24/12/2026 — T-121 : l’installation Windows crée enfin sa base — agent : Claude Code (Opus 5.6)
 
 **Fait** : première installation réelle sous Windows, arrêtée sur « Échec : initdb (code 1) ». Cause : `initdb` abandonne lui-même les droits d’administrateur, or le dossier des données n’est ouvert qu’aux administrateurs ; il ne pouvait plus lire son mot de passe (`pw.tmp`, « Permission denied »). `installer.ps1` ouvre maintenant ce fichier et `pgdata` au compte qui installe, le temps de créer la base, puis retire ce droit. Les messages de PostgreSQL sortent en anglais : les français arrivaient illisibles dans la fenêtre.

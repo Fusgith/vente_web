@@ -184,11 +184,17 @@ as_postgres() {
   PGPASSWORD="$(env_get POSTGRES_PASSWORD)" pg "$program" -h 127.0.0.1 -p "$PG_PORT" -U postgres "$@"
 }
 
+# The tables are there: a version noted as installed is not enough (T-122).
+base_filled() {
+  [ -n "$(as_postgres psql -d vente_web -tAc "SELECT to_regclass('public.users')" 2>/dev/null)" ]
+}
+
 # After a new version of the application: a dump first, then roles, rights and migrations.
 update_base() {
   local version stamp
   version="$(cat "$APP/version.txt" 2>/dev/null)"
-  [ -n "$version" ] && [ "$version" = "$(cat "$DATA/version-installee.txt" 2>/dev/null)" ] && return 0
+  [ -n "$version" ] && [ "$version" = "$(cat "$DATA/version-installee.txt" 2>/dev/null)" ] &&
+    base_filled && return 0
   if [ -n "$(as_postgres psql -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'vente_web'" 2>/dev/null)" ]; then
     stamp="$(date +%Y%m%d-%H%M%S)"
     as_postgres pg_dump -Fc -f "$DATA/sauvegardes/avant-mise-a-jour-$stamp.dump" vente_web \
@@ -211,6 +217,10 @@ SQL
   }
   "$NODE" --env-file="$ENV_FILE" "$APP/api/dist/cli/migrate.js" >>"$LOGS/mise-a-jour.log" 2>&1 || {
     FAIL="Mise à jour de la base impossible (journal : $LOGS/mise-a-jour.log)."
+    return 1
+  }
+  base_filled || {
+    FAIL="Les tables de la base n'ont pas été créées (journal : $LOGS/mise-a-jour.log)."
     return 1
   }
   printf '%s' "$version" >"$DATA/version-installee.txt"
@@ -302,10 +312,12 @@ trust_cert() {
     >>"$LOGS/certificat.log" 2>&1
 }
 
+admin_made() { [ -f "$DATA/premier-admin.ok" ]; }
+
 # The first administrator, once: the provisional password shows in a box it can be copied from.
 first_admin() {
-  [ -f "$DATA/premier-admin.ok" ] && return 0
-  local login name out pw
+  admin_made && return 0
+  local login name out pw log="$LOGS/premier-admin.log"
   login="$(dlg_input "Premier lancement : choisissez l'identifiant de l'administrateur (sans espace)." "Suivant" "admin")"
   [ -n "$login" ] || return 1
   name="$(dlg_input "Nom complet de l'administrateur :" "Créer le compte")"
@@ -315,7 +327,15 @@ first_admin() {
   pw="$(printf '%s\n' "$out" | sed -n 's/^Mot de passe provisoire[^:]*: //p' | tail -1)"
   case "$out" in *"existe déjà"*) : >"$DATA/premier-admin.ok"; return 0 ;; esac # a restored base
   if [ -z "$pw" ]; then
-    dlg_buttons "Le compte n'a pas été créé : $(printf '%s' "$out" | tail -2)" "OK" >/dev/null
+    # No password in it: none was made. A program crash says nothing useful to the user.
+    printf '%s\n%s\n' "$(date)" "$out" >>"$log"
+    case "$out" in
+      *"Node.js v"*)
+        [ "$(dlg_buttons "Le compte n'a pas été créé : erreur du programme. Envoyez le fichier « premier-admin.log » à la personne qui vous a fourni l'application." "Fermer" "Montrer le fichier")" = "Montrer le fichier" ] &&
+          open -R "$log"
+        ;;
+      *) dlg_buttons "Le compte n'a pas été créé : $(printf '%s' "$out" | tail -2)" "OK" >/dev/null ;;
+    esac
     return 1
   fi
   : >"$DATA/premier-admin.ok"

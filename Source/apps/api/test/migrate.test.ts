@@ -1,3 +1,8 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -14,6 +19,27 @@ function databaseUrl(name: string): string {
 }
 
 const FRESH = TEST_DATABASE_URL ? `${new URL(TEST_DATABASE_URL).pathname.slice(1)}_runner` : '';
+
+// On the Mac the runner is started through ~/VenteWeb/app, a link into the .app: it once did nothing
+// there and still ended with 0, leaving an empty base behind a healthy API (T-122).
+it('runs when it is started through a link', () => {
+  const api = resolve(import.meta.dirname, '..');
+  const dir = mkdtempSync(join(tmpdir(), 'vente-web-link-'));
+  const link = join(dir, 'app');
+  symlinkSync(api, link, 'junction');
+  try {
+    const run = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', join(link, 'src', 'cli', 'migrate.ts')],
+      { cwd: api, encoding: 'utf8', env: { ...process.env, DATABASE_URL: '' } },
+    );
+    expect(run.stderr).toContain('DATABASE_URL manquant');
+    expect(run.status).toBe(1);
+  } finally {
+    unlinkSync(link); // the link alone, never what it points to
+    rmSync(dir, { recursive: true });
+  }
+});
 
 describe.skipIf(!TEST_DATABASE_URL)('migration runner of the shop bundle (T-080)', () => {
   const server = () => new pg.Client({ connectionString: databaseUrl('postgres') });

@@ -3,7 +3,7 @@
 // The shop's bundle has no Prisma CLI: this runner fills Prisma's own `_prisma_migrations` table
 // (same checksum, the SHA-256 of migration.sql), so `prisma migrate` and it always agree.
 import { createHash, randomUUID } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -108,6 +108,7 @@ async function main(): Promise<number> {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Links resolved: the Mac starts it through one (~/VenteWeb/app), and import.meta.url never shows it.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exitCode = await main();
 }

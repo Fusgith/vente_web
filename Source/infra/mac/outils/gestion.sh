@@ -22,6 +22,7 @@ APP_TITLE="$(cat "$RES/nom.txt" 2>/dev/null)"
 
 A_OPEN="Ouvrir l'application"
 A_START="Démarrer le magasin"
+A_ADMIN="Créer le compte administrateur"
 A_STOP="Arrêter le magasin"
 A_ADDRESS="Adresse pour les tablettes et les autres postes"
 A_CHECK="Vérifier"
@@ -41,14 +42,22 @@ xattr -dr com.apple.quarantine "$BUNDLE" 2>/dev/null
 action_start() {
   if start_shop; then
     trust_cert
-    first_admin
-    MSG="Le magasin est en marche."
+    action_admin
     return 0
   fi
   stop_shop # nothing left half running behind a window that says « arrêté »
   dlg_buttons "Le magasin n'a pas démarré. $FAIL" "OK" >/dev/null
   MSG="Le magasin n'a pas démarré."
   return 1
+}
+
+# Without this account nobody can log in: the window says so and keeps offering to create it.
+action_admin() {
+  if first_admin; then
+    MSG="Le magasin est en marche."
+  else
+    MSG="Il manque le compte administrateur : choisissez « $A_ADMIN »."
+  fi
 }
 
 action_address() {
@@ -97,12 +106,13 @@ if [ "$BLOCKED" = 1 ]; then
 fi
 MSG=""
 { shop_up && version_applied; } || action_start
-shop_up && [ -n "$MSG" ] && open "$(shop_url localhost)"
+shop_up && [ -n "$MSG" ] && admin_made && open "$(shop_url localhost)"
 
 while :; do
   if shop_up; then
     STATE="Le magasin est en marche. Sur ce Mac : $(shop_url localhost)"
     CHOICES=("$A_OPEN" "$A_ADDRESS" "$A_SAVE" "$A_CHECK" "$A_GUIDE" "$A_STOP")
+    admin_made || CHOICES=("$A_ADMIN" "${CHOICES[@]}")
   else
     STATE="Le magasin est arrêté."
     CHOICES=("$A_START" "$A_CHECK" "$A_GUIDE")
@@ -112,7 +122,8 @@ while :; do
   CHOICE="$(dlg_menu "$STATE"$'\n\n'"Version $(cat "$SRC/version.txt" 2>/dev/null)" "${CHOICES[@]}")"
   case "$CHOICE" in
     "$A_OPEN") open "$(shop_url localhost)" ;;
-    "$A_START") action_start && open "$(shop_url localhost)" ;;
+    "$A_START") action_start && admin_made && open "$(shop_url localhost)" ;;
+    "$A_ADMIN") action_admin && admin_made && open "$(shop_url localhost)" ;;
     "$A_STOP")
       stop_shop
       MSG="Le magasin est arrêté : les tablettes ne peuvent plus l'ouvrir."
